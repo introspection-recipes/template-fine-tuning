@@ -40,4 +40,4 @@ introspection training logs "$training" --follow
 printf '{"checkpoint": %s}\n' \
   "$(introspection training get "$training" --query metadata.training_result.checkpoint -o json)" > "$out/model.json"
 uv run --quiet --script benchmarks/voice/tests/grade.py --model-json "$out/model.json" \
-  --system-file "$out/system.txt" --out "$out/grade.json"
+  --system-file "$out/system.txt" --samples 3 --out "$out/grade.json"

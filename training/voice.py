@@ -165,9 +165,9 @@ def build(args: argparse.Namespace) -> None:
         prompt = row["prompt"].strip() or placeholder(row)
         if row["split"] == "train":
             messages = [
-                {"role": "system", "content": system},
-                {"role": "user", "content": prompt},
-                {"role": "assistant", "content": row["text"]},
+                {"role": "system", "content": system, "trainable": False},
+                {"role": "user", "content": prompt, "trainable": False},
+                {"role": "assistant", "content": row["text"], "trainable": True},
             ]
             train.append({"messages": messages, "metadata": {"labels": [LABEL, f"voice-{row['kind']}"]}})
         else:

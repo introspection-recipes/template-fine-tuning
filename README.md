@@ -182,13 +182,18 @@ python3 training/voice.py prepare training/demo --chunks training/demo/chunks.js
 TRAINING=$(introspection training start -r prompt-router -e staging --agent voice \
   --prompt @data/voice/voice.labelled.jsonl --query task.id -o table --metadata '{"training": {
     "lora_rank": 32, "max_seq_len": 4096,
-    "stages": [{"method": "sft", "epochs": 2, "learning_rate": 1e-4},
-               {"method": "dpo", "epochs": 1, "learning_rate": 1.5e-5, "dpo_beta": 0.07,
+    "stages": [{"method": "sft", "epochs": 8, "learning_rate": 1e-4},
+               {"method": "dpo", "epochs": 2, "learning_rate": 3e-5, "dpo_beta": 0.1,
                 "rejected": "base"}]}}')
 introspection training logs $TRAINING -f
 introspection tasks create -r prompt-router -e staging --agent voice --model $TRAINING \
   --prompt "notes: 3 flats this week. all the same tyre. cheap tubes, not bad luck."
 ```
+
+The runtime serves the agent its system prompt with the platform's workspace, session and date
+blocks around it, and the rows above carry only the agent's own. `benchmarks/voice/run.sh` reads
+the served prompt from one reply and prepares the rows with it (`--system-file`), which is what
+chat then sees; its README has the scores.
 
 The stages are [`training/voice-sft-dpo.yaml`](training/voice-sft-dpo.yaml)'s, passed in `--metadata` until a
 training reads them from the spec. The tuned model answers all lowercase, a number in its first

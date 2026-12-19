@@ -30,28 +30,35 @@ frontier's single point.
 
 ## Results
 
-Inkling-2-Mini free tier, rank 32 unless noted. SFT → DPO is `voice-sft-dpo`: SFT, then DPO against
-the base model's replies.
+Inkling-2-Mini free tier, rank 32, the served prompt, sampled at temperature 1 as chat serves it.
+Configurations were compared on `tests/dev.jsonl` (30 prompts, 2 replies each); the hidden set
+graded the chosen one once, 3 replies a prompt.
 
-With the served prompt:
-
-| Model | Quality | USD per pass | Reward | Finished | Lowercase | Ends `rule:` |
-| --- | --- | --- | --- | --- | --- | --- |
-| Untrained base | 0.00 | 0.0019 | | 0 / 12 | | |
-| SFT 4 epochs → DPO | 0.52 | 0.0032 | 0.52 | 8 / 12 | 12 | 10 |
-
-The untrained base never writes the post: the workspace block leads it to call a tool to list its
-files. Training on the served prompt teaches the voice and to answer with the post.
-
-With the agent's own prompt:
+Hidden set, 36 replies:
 
 | Model | Quality | USD per pass | Reward | Finished | Lowercase | Ends `rule:` |
 | --- | --- | --- | --- | --- | --- | --- |
-| Untrained base | 0.15 | 0.0056 | | 7 / 12 | 0 | 0 |
-| SFT 4 epochs | 0.45 | 0.0031 | 0.35 | 7 / 12 | 12 | 9 |
-| SFT 4 epochs → DPO | 0.57 | 0.0022 | 0.49 | 9 / 12 | 12 | 9 |
-| SFT 2 epochs → DPO, trained on the served prompt | 0.32 | 0.0050 | 0.20 | 7 / 12 | 4 | 0 |
-| SFT 2 epochs → DPO on drafts, trained on the served prompt | 0.25 | 0.0053 | 0.12 | 7 / 12 | 1 | 0 |
+| Untrained base | 0.01 | 0.0068 | | | | |
+| SFT 8 epochs | 0.86 | 0.0047 | 0.85 | 35 | 36 | 32 |
+| SFT 8 epochs → DPO, `voice-sft-dpo` | 0.83 | 0.0046 | 0.83 | 35 | 36 | 28 |
 
-What holds the tuned models back is replies that never end: they repeat `rule:` lines, or count, up to
-the token limit. Twelve prompts sampled once each make a gap of a few points noise.
+Dev set, 60 replies, in the order tried; DPO is against the base model's replies unless noted:
+
+| Model | SFT alone | With its DPO stage |
+| --- | --- | --- |
+| SFT 4 epochs, DPO 1 epoch at 1.5e-5, beta 0.07 | 0.46 | 0.58 |
+| SFT 4 epochs, DPO against the policy's replies | 0.51 | 0.53 |
+| SFT 4 epochs at 2e-4, DPO as the first row | 0.82 | 0.80 |
+| SFT 8 epochs, DPO as the first row | 0.88 | 0.88 |
+| SFT 12 epochs, DPO as the first row | 0.89 | 0.85 |
+| SFT 8 epochs, DPO 2 epochs at 3e-5, beta 0.1 | 0.87 | 0.90 |
+
+- **SFT carries the voice.** Eight epochs over 36 posts takes it from 0.5 to about 0.88, every
+  reply finishing, though the held-out loss turns after three. Twelve add nothing.
+- **DPO against base replies helps a weak SFT model** (+0.12) and moves a strong one by less than
+  the noise, about 0.03 at these sizes. `rejected: policy`, pairing against the tuned model's own
+  replies, did no better than base replies.
+- **The untrained base never writes the post** as the runtime serves it: the workspace block leads
+  it to call a tool to list its files, so training on the served prompt is what makes the agent work.
+- **Greedy decoding misleads.** Sampled at temperature 0, half the tuned replies loop on `rule:`
+  lines to the token limit; at the served temperature almost none do.

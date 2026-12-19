@@ -6,8 +6,8 @@ cd "$(git rev-parse --show-toplevel)"
 
 runtime=${1:?usage: run.sh <runtime> [environment] [stages]}
 environment=${2:-staging}
-stages=${3:-'[{"method": "sft", "epochs": 4, "learning_rate": 1e-4},
-  {"method": "dpo", "epochs": 1, "learning_rate": 1.5e-5, "dpo_beta": 0.07, "rejected": "base"}]'}
+stages=${3:-'[{"method": "sft", "epochs": 8, "learning_rate": 1e-4},
+  {"method": "dpo", "epochs": 2, "learning_rate": 3e-5, "dpo_beta": 0.1, "rejected": "base"}]'}
 out=benchmarks/voice/runs/$(date +%Y%m%d-%H%M%S)
 mkdir -p "$out"
 

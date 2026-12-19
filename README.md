@@ -21,7 +21,7 @@ training/pairs.py                builds DPO preference pairs from reviewed repli
 agents/voice.yaml                a second agent: writes a post in your voice, trained on Tinker
 judges/voice-post.yaml           online judge: the reply is the post, with no assistant framing
 training/voice-sft.yaml          its SFT spec
-training/voice.py                builds its rows from your own posts; training/demo/ has four to try
+training/voice.py                turns your own posts into its rows; training/demo/ has 40 to try
 ```
 
 Only `agents/`, `prompts/` and `judges/` deploy; `evals/` and `training/` are read from the
@@ -221,44 +221,54 @@ privacy, Get a copy of your data: `Shares.csv` and `Articles/`). Put them under 
 is ignored. Thirty posts or more make a voice; short posts alone make a thin one, so add longer
 writing if you have it.
 
-**Prepare, then write the prompts.** `prepare` splits long posts at paragraphs and holds out whole
-posts for the comparison. Each chunk then needs its `prompt`, written from the text without reusing
-its phrasing, as its `instruction` says, so the model learns to supply the voice rather than copy
-the prompt. The Operator writes them with you; any model you trust with your writing will do.
+**Prepare, write the prompts, prepare again.** `prepare` splits long posts at paragraphs, holds out
+whole posts for the comparison, and writes the training rows for every chunk that has a prompt. A
+prompt is written from its chunk without reusing its phrasing, as the chunk's `instruction` says, so
+the model learns to supply the voice rather than copy the prompt. The Operator writes them with you;
+any model you trust with your writing will do. Run `prepare` again whenever prompts are written or
+writing is added: chunks keep their prompts, and it says how many still need one.
 
 ```bash
-python3 training/voice.py prepare writing/            # data/voice/chunks.jsonl
-# fill in each chunk's "prompt"
-python3 training/voice.py build                       # data/voice/voice.labelled.jsonl, held-out.jsonl
+python3 training/voice.py prepare writing/       # data/voice/chunks.jsonl, the rows and held-out cases
+# write each chunk's "prompt" in data/voice/chunks.jsonl
+python3 training/voice.py prepare writing/       # again, until no chunk needs a prompt
 ```
 
-To try the pipeline first, `prepare training/demo` and `build --placeholder-prompts`, which fills
-each prompt from the post's first sentence. That checks the plumbing, not a voice.
-
-**Import, train and chat**, with a Tinker key in the project as in the quick start above
-(`TINKER_API_KEY`, `--provider tinker`):
+**To try it first**, `training/demo/` holds 40 posts by a made-up bike-shop owner, in a voice the
+base model does not write in (all lowercase, a number in the first line, a closing `rule:`), with
+their prompts already written in `training/demo/chunks.jsonl`:
 
 ```bash
-introspection conversations import data/voice/voice.labelled.jsonl \
-  -r prompt-router -e staging --label voice-seed --wait
+python3 training/voice.py prepare training/demo --chunks training/demo/chunks.jsonl
+```
+
+**Train and chat**, with a Tinker key in the project as in the quick start above
+(`TINKER_API_KEY`, `--provider tinker`). The rows file trains as it is; importing it as well
+(`introspection conversations import data/voice/voice.labelled.jsonl --label voice-seed`) makes it a
+dataset you can review, but import it once, since each import adds its rows again.
+
+```bash
 TRAINING=$(introspection training start -r prompt-router -e staging --agent voice \
-  --label voice-seed --max-steps 5 --query task.id -o table)
+  --prompt @data/voice/voice.labelled.jsonl --max-steps 5 --query task.id -o table)
 introspection training logs $TRAINING -f
-introspection tasks create -r prompt-router -e staging --model $TRAINING \
-  --prompt "Notes: shipped onboarding v2. users still drop at the API key step. it was the copy button."
+introspection tasks create -r prompt-router -e staging --agent voice --model $TRAINING \
+  --prompt "notes: shipped onboarding v2. users still drop at the API key step. it was the copy button."
 ```
 
-Ask it for a held-out case's prompt in `data/voice/held-out.jsonl` and compare its reply with that
-post (`expected.post`) and with the base model's. A reply that
-repeats long runs of a training post has memorised rather than learnt the voice: fewer epochs or a
-lower learning rate.
+Give it a held-out case's prompt from `data/voice/held-out.jsonl` and compare its reply with that
+post (`expected.post`) and with the base model's. A reply that repeats long runs of a training post
+has memorised rather than learnt the voice: fewer epochs or a lower learning rate.
+
+The runtime adds its own sections to the agent's system prompt when it serves it. Rows written from
+your posts carry only the agent's, so a tuned model can still answer like an assistant; pass the
+prompt a served conversation recorded as `prepare --system-file` to train on the same one.
 
 **With the Operator**, from a checkout of this repository:
 
 ```text
 Read this Recipe's README, "Train a tone of voice". My writing is under writing/. Run prepare, then
-write each chunk's prompt following its instruction, and show me ten before writing the rest. Build,
-import, run a 5-step trial and report its loss, then ask me before the full training.
+write each chunk's prompt following its instruction, and show me ten before writing the rest. Run
+prepare again, run a 5-step trial and report its loss, then ask me before the full training.
 ```
 
 ## Check the agent

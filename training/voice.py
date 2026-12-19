@@ -1,30 +1,31 @@
 """The voice agent's training data: your own posts as replies, each with a prompt written for it.
 
-Two steps, from the repository's root, with only the standard library:
+One command, run again as prompts are written, from the repository's root and with only the
+standard library:
 
-  python3 training/voice.py prepare writing/                 # -> data/voice/chunks.jsonl
-  # write each chunk's `prompt`, following its `instruction` (the Operator does this with you)
-  python3 training/voice.py build                            # -> data/voice/voice.labelled.jsonl
-                                                             #    data/voice/held-out.jsonl
+  python3 training/voice.py prepare writing/      # chunks, rows and held-out cases under data/voice/
+  # write each new chunk's `prompt` in data/voice/chunks.jsonl, following its `instruction`
+  python3 training/voice.py prepare writing/      # again: the rows now include those chunks
 
-`prepare` reads Markdown and text files (one post each), a LinkedIn export's `Shares.csv` (one post
-per row) and its `Articles/*.html`. It drops posts too short to carry a voice, splits long ones at
-paragraphs, and holds out whole posts, so the comparison scores writing the training never saw.
-Each chunk gets a kind: rough notes, a topic brief or a stiff draft, the three ways someone asks
-for a post. Its prompt is written from the chunk without reusing its phrasing, so the model learns
-to supply the voice rather than copy the prompt.
+It reads Markdown and text files (one post each), a LinkedIn export's `Shares.csv` (one post per
+row) and its `Articles/*.html`, drops posts too short to carry a voice and splits long ones at
+paragraphs. Each chunk gets a kind: rough notes, a topic brief or a stiff draft, the three ways
+someone asks for a post. Its prompt is written from the chunk without reusing its phrasing, so the
+model learns to supply the voice rather than copy the prompt. Whole posts are held out, so the
+comparison scores writing the training never saw.
 
-`build` writes the import file, each row a training-format conversation labelled `voice-seed`,
-with the voice agent's system prompt, and the held-out posts as eval cases. `--placeholder-prompts`
-fills empty prompts with a one-line brief from the chunk's first sentence: enough to try the
-pipeline on `training/demo/`, never to train a voice on.
+A chunk keeps its kind, split and prompt across runs, so adding writing later only adds chunks to
+write prompts for; a chunk whose text changed loses its prompt. The rows are training-format
+conversations labelled `voice-seed`. Their system message is the voice agent's, or `--system-file`
+for the prompt the runtime actually sends. `--placeholder-prompts` fills missing prompts with a
+one-line brief from the chunk's first sentence: enough to try the pipeline, never to train a voice.
 """
 
 import argparse
 import csv
+import hashlib
 import html.parser
 import json
-import random
 import re
 import sys
 from pathlib import Path
@@ -105,37 +106,6 @@ def chunks_of(text: str) -> list[str]:
     return [p for p in pieces if len(p.split()) >= MIN_WORDS]
 
 
-def prepare(args: argparse.Namespace) -> None:
-    posts = [p for p in read_posts(args.inputs) if len(p["text"].split()) >= MIN_WORDS]
-    if not posts:
-        sys.exit(f"no post of {MIN_WORDS} words or more under {', '.join(map(str, args.inputs))}")
-    rng = random.Random(args.seed)
-    order = list(range(len(posts)))
-    rng.shuffle(order)
-    holdout = set(order[: round(len(posts) * HOLDOUT_FRACTION)]) if len(posts) >= MIN_POSTS_FOR_HOLDOUT else set()
-    kinds = list(KINDS)
-    rows = []
-    for n, post in enumerate(posts):
-        for m, text in enumerate(chunks_of(post["text"])):
-            kind = kinds[len(rows) % len(kinds)]
-            rows.append(
-                {
-                    "id": f"{post['id']}#{m}",
-                    "split": "held-out" if n in holdout else "train",
-                    "kind": kind,
-                    "instruction": KINDS[kind],
-                    "text": text,
-                    "prompt": "",
-                }
-            )
-    args.out.parent.mkdir(parents=True, exist_ok=True)
-    args.out.write_text("".join(json.dumps(row) + "\n" for row in rows))
-    held = sum(row["split"] == "held-out" for row in rows)
-    print(f"{len(posts)} posts, {len(rows)} chunks ({held} held out) to {args.out}")
-    if len(posts) < 30:
-        print(f"only {len(posts)} posts: a voice wants 30 or more; add longer writing if you have it", file=sys.stderr)
-
-
 def system_prompt(path: Path = AGENT) -> str:
     """The agent's `system_instructions.content` block, read without a YAML parser."""
     lines = path.read_text().splitlines()
@@ -154,15 +124,53 @@ def placeholder(row: dict) -> str:
     return f"Write a post about: {first[:200]}"
 
 
-def build(args: argparse.Namespace) -> None:
-    rows = [json.loads(line) for line in args.chunks.read_text().splitlines() if line.strip()]
-    missing = [row["id"] for row in rows if not row["prompt"].strip()]
-    if missing and not args.placeholder_prompts:
-        sys.exit(f"{len(missing)} chunks have no prompt yet, the first {missing[0]}; write them, or pass --placeholder-prompts for a dry run")
-    system = system_prompt()
-    train, held = [], []
-    for row in rows:
-        prompt = row["prompt"].strip() or placeholder(row)
+def bucket(key: str) -> float:
+    """A stable number in [0, 1) for `key`, so a chunk's kind and a post's split never reshuffle."""
+    return int(hashlib.sha256(key.encode()).hexdigest()[:8], 16) / 0x100000000
+
+
+def chunk_rows(posts: list[dict], known: dict[str, dict]) -> list[dict]:
+    """Every post's chunks, keeping what `known` already holds for a chunk whose text is unchanged."""
+    holdout = len(posts) >= MIN_POSTS_FOR_HOLDOUT
+    kinds = list(KINDS)
+    rows = []
+    for post in posts:
+        split = "held-out" if holdout and bucket("split:" + post["id"]) < HOLDOUT_FRACTION else "train"
+        for m, text in enumerate(chunks_of(post["text"])):
+            chunk_id = f"{post['id']}#{m}"
+            old = known.get(chunk_id)
+            if old and old["text"] == text:
+                rows.append(old)
+                continue
+            kind = kinds[int(bucket("kind:" + chunk_id) * len(kinds))]
+            rows.append(
+                {"id": chunk_id, "split": split, "kind": kind, "instruction": KINDS[kind], "text": text, "prompt": ""}
+            )
+    return rows
+
+
+def write_jsonl(path: Path, rows: list[dict]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("".join(json.dumps(row) + "\n" for row in rows))
+
+
+def prepare(args: argparse.Namespace) -> None:
+    posts = [p for p in read_posts(args.inputs) if len(p["text"].split()) >= MIN_WORDS]
+    if not posts:
+        sys.exit(f"no post of {MIN_WORDS} words or more under {', '.join(map(str, args.inputs))}")
+    known = {}
+    if args.chunks.exists():
+        known = {row["id"]: row for row in map(json.loads, args.chunks.read_text().splitlines()) if row}
+    chunks = chunk_rows(posts, known)
+    write_jsonl(args.chunks, chunks)
+
+    system = args.system_file.read_text().strip() if args.system_file else system_prompt()
+    train, held, waiting = [], [], 0
+    for row in chunks:
+        prompt = row["prompt"].strip() or (placeholder(row) if args.placeholder_prompts else "")
+        if not prompt:
+            waiting += 1
+            continue
         if row["split"] == "train":
             messages = [
                 {"role": "system", "content": system, "trainable": False},
@@ -171,37 +179,39 @@ def build(args: argparse.Namespace) -> None:
             ]
             train.append({"messages": messages, "metadata": {"labels": [LABEL, f"voice-{row['kind']}"]}})
         else:
-            case = re.sub(r"[^a-z0-9]+", "-", row["id"].lower()).strip("-")
+            case = "voice-" + re.sub(r"[^a-z0-9]+", "-", row["id"].lower()).strip("-")
             held.append(
                 {
                     "schema_version": 3,
-                    "case": f"voice-{case}",
-                    "name": f"voice-{case}",
+                    "case": case,
+                    "name": case,
                     "input": {"history": [], "prompt": prompt},
                     "expected": {"post": row["text"], "kind": row["kind"]},
                 }
             )
-    args.out.parent.mkdir(parents=True, exist_ok=True)
-    args.holdout.parent.mkdir(parents=True, exist_ok=True)
-    args.out.write_text("".join(json.dumps(row) + "\n" for row in train))
-    args.holdout.write_text("".join(json.dumps(row) + "\n" for row in held))
-    print(f"{len(train)} rows to {args.out}; {len(held)} held-out cases to {args.holdout}")
+    write_jsonl(args.rows, train)
+    write_jsonl(args.holdout, held)
+    print(
+        f"{len(posts)} posts, {len(chunks)} chunks: {len(train)} rows to {args.rows}, "
+        f"{len(held)} held-out cases to {args.holdout}"
+    )
+    if waiting:
+        print(f"{waiting} chunks still need a prompt in {args.chunks}; write them and run prepare again", file=sys.stderr)
+    if len(posts) < 30:
+        print(f"only {len(posts)} posts: a voice wants 30 or more; add longer writing if you have it", file=sys.stderr)
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Build the voice agent's training data from your own posts.")
     steps = parser.add_subparsers(dest="step", required=True)
-    p = steps.add_parser("prepare", help="split posts into chunks and hold some out")
+    p = steps.add_parser("prepare", help="chunk posts, keep written prompts, and write the rows and held-out cases")
     p.add_argument("inputs", nargs="+", type=Path, help="files or folders: .md, .txt, Shares.csv, Articles/*.html")
-    p.add_argument("--out", type=Path, default=OUT / "chunks.jsonl")
-    p.add_argument("--seed", type=int, default=0)
+    p.add_argument("--chunks", type=Path, default=OUT / "chunks.jsonl", help="the chunks and their prompts")
+    p.add_argument("--rows", type=Path, default=OUT / "voice.labelled.jsonl", help="the training rows to import")
+    p.add_argument("--holdout", type=Path, default=OUT / "held-out.jsonl", help="the held-out cases")
+    p.add_argument("--system-file", type=Path, help="the system prompt the runtime sends, in place of the agent's")
+    p.add_argument("--placeholder-prompts", action="store_true", help="a dry run: fill missing prompts from first sentences")
     p.set_defaults(run=prepare)
-    b = steps.add_parser("build", help="write the import file and the held-out cases")
-    b.add_argument("--chunks", type=Path, default=OUT / "chunks.jsonl")
-    b.add_argument("--out", type=Path, default=OUT / "voice.labelled.jsonl")
-    b.add_argument("--holdout", type=Path, default=OUT / "held-out.jsonl")
-    b.add_argument("--placeholder-prompts", action="store_true", help="a dry run: fill empty prompts from first sentences")
-    b.set_defaults(run=build)
     args = parser.parse_args()
     args.run(args)
 

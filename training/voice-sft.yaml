@@ -1,5 +1,5 @@
 # The voice agent's SFT spec: your own posts are the replies, and the notes, briefs and drafts
-# written for them are the prompts. training/voice.py builds the import file. A training task reads
+# written for them are the prompts. training/voice.py prepare writes the rows. A training task reads
 # `train.provider`, `train.base_model` and `train.max_steps` from it today (README's "What the
 # platform reads today").
 

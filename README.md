@@ -23,7 +23,7 @@ training/pairs.py                builds DPO preference pairs from reviewed repli
 
 agents/voice.yaml                a second agent: writes a post in your voice, trained on Tinker
 judges/voice-post.yaml           online judge: the reply is the post, with no assistant framing
-training/voice.yaml              its spec: an sft stage, then a dpo stage
+training/voice-sft-dpo.yaml      its spec: an sft stage, then a dpo stage against the base model's replies
 training/voice.py                turns your own posts into its rows; training/demo/ has 40 to try
 ```
 
@@ -35,11 +35,11 @@ repository (`.recipeignore`).
 - **An agent whose `ai.model` is a model the provider fine-tunes.** The tuned model replaces it.
 - **Labelled conversations in the project.** A label is a dataset: import a file, or label the
   agent's replies in the annotations queue.
-- **A training spec**, `training/<what it trains>.yaml`: the labels to train on, the held-out
-  cases, the provider and base model, and `train.stages`, the methods it runs in order. Each stage
-  continues the weights the one before it left, so SFT then DPO is one spec and one training, as
-  the voice agent's is. One agent can have several specs, as this router has (one for each
-  method); a training names the one it runs.
+- **A training spec**, `training/<what it trains>-<its stages>.yaml`: the labels to train on, the
+  held-out cases, the provider and base model, and `train.stages`, the methods it runs in order,
+  which the name's suffix lists (`-sft`, `-dpo`, `-sft-dpo`). Each stage continues the weights the
+  one before it left, so SFT then DPO is one spec and one training, as the voice agent's is. One
+  agent can have several specs, as this router has; a training names the one it runs.
 - **A target script, only when the reply to train on is built from labels.** This router needs one:
   a reviewer marks a wrong reply with the field labels of the right answer (`complexity-3`,
   `needs-math`, `route-big`), and `training/router.py` turns those into the JSON reply. A Recipe whose
@@ -54,7 +54,7 @@ promoting the tuned model) is the platform's.
 | --- | --- | --- | --- |
 | **SFT** | [`prompt-router-sft.yaml`](training/prompt-router-sft.yaml) | Labelled replies: the reply to give | `learning_rate: 1e-4` |
 | **DPO** | [`prompt-router-dpo.yaml`](training/prompt-router-dpo.yaml) | Preference pairs: a better and a worse reply to the same prompt, compared on the final answer | `learning_rate: 1e-5`, `dpo.beta: 0.1` |
-| **SFT, then DPO** | [`voice.yaml`](training/voice.yaml) | One file of both: SFT on the rows without `rejected`, then DPO on the rows with one, starting from the SFT weights | each stage its own `learning_rate` |
+| **SFT, then DPO** | [`voice-sft-dpo.yaml`](training/voice-sft-dpo.yaml) | SFT on your posts, then DPO from the SFT weights: each post preferred over the base model's reply (`rejected: base`) and over its stiff draft | each stage its own `learning_rate` |
 | **GRPO** | not yet | Prompts and a reward judge | |
 
 Start with SFT. DPO suits a model that already answers in the right shape but sometimes picks the
@@ -183,13 +183,14 @@ TRAINING=$(introspection training start -r prompt-router -e staging --agent voic
   --prompt @data/voice/voice.labelled.jsonl --query task.id -o table --metadata '{"training": {
     "lora_rank": 32, "max_seq_len": 4096,
     "stages": [{"method": "sft", "epochs": 2, "learning_rate": 1e-4},
-               {"method": "dpo", "epochs": 1, "learning_rate": 1.5e-5, "dpo_beta": 0.07}]}}')
+               {"method": "dpo", "epochs": 1, "learning_rate": 1.5e-5, "dpo_beta": 0.07,
+                "rejected": "base"}]}}')
 introspection training logs $TRAINING -f
 introspection tasks create -r prompt-router -e staging --agent voice --model $TRAINING \
   --prompt "notes: 3 flats this week. all the same tyre. cheap tubes, not bad luck."
 ```
 
-The stages are [`training/voice.yaml`](training/voice.yaml)'s, passed in `--metadata` until a
+The stages are [`training/voice-sft-dpo.yaml`](training/voice-sft-dpo.yaml)'s, passed in `--metadata` until a
 training reads them from the spec. The tuned model answers all lowercase, a number in its first
 line and a closing `rule:`, which the base model never does.
 
@@ -276,9 +277,10 @@ their prompts already written in `training/demo/chunks.jsonl`:
 python3 training/voice.py prepare training/demo --chunks training/demo/chunks.jsonl
 ```
 
-**Pairs.** For each chunk whose prompt is a stiff draft, `prepare` also writes a pair: the post
-preferred over the draft itself. The spec's DPO stage trains on those after SFT, so the model learns
-to move away from the flat register, not only towards yours.
+**Pairs.** The DPO stage prefers each post over the base model's own reply to its prompt, which
+the training samples before it starts (`rejected: base`): what the model writes by default is what
+it learns to move away from. For each chunk whose prompt is a stiff draft, `prepare` also writes a
+pair of the post over the draft itself.
 
 **Train and chat** as in the [quick start](#quick-start-a-tone-of-voice-on-tinker), on your own
 rows. The rows file trains as it is; importing it as well

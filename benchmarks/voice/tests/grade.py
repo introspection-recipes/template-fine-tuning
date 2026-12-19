@@ -4,8 +4,8 @@
 # ///
 """Grades a voice model on the hidden posts: how much of the voice it writes, and what that costs.
 
-Each hidden prompt is sampled once from the model named in model.json (or the untrained base), with
-the voice agent's own system prompt, as the agent is served. A reply scores the share of the voice's
+Each hidden prompt is sampled once from the model named in model.json and from the untrained base,
+with the system prompt the runtime serves (--system-file) or else the voice agent's own. A reply scores the share of the voice's
 markers it has, and 0 when it is not a finished post or copies a training post. Quality is the mean;
 cost is the tokens read and written at Inkling-2-Mini's list price. The reward is the quality gained
 over the untrained base, scaled down when the model costs more per pass than the base.
@@ -34,7 +34,9 @@ COPY_NGRAM = 12
 FRAMING = re.compile(r"^(here('s| is)|sure|certainly|i('ll| will) |let me)|```|/workspace|\bbash\b|^#", re.I | re.M)
 
 
-def system_prompt() -> str:
+def system_prompt(path: Path | None) -> str:
+    if path:
+        return path.read_text().strip()
     agent = yaml.safe_load((RECIPE / "agents" / "voice.yaml").read_text())
     return agent["system_instructions"]["content"].strip()
 
@@ -58,8 +60,7 @@ def ngrams(text: str) -> set[tuple[str, ...]]:
     return {tuple(words[i : i + COPY_NGRAM]) for i in range(len(words) - COPY_NGRAM + 1)}
 
 
-def grade(model: str | None, cases: list[dict], training: set[tuple[str, ...]]) -> dict:
-    system = system_prompt()
+def grade(model: str | None, cases: list[dict], training: set[tuple[str, ...]], system: str) -> dict:
     rows = [
         {
             "messages": [
@@ -98,35 +99,40 @@ def grade(model: str | None, cases: list[dict], training: set[tuple[str, ...]]) 
 
 
 def reward(graded: dict, baseline: dict) -> float:
-    """Quality gained over the untrained base, scaled down when the model costs more per pass."""
-    base_quality, base_usd = baseline["quality"], baseline["usd_per_pass"]
-    gain = max(0.0, min(1.0, (graded["quality"] - base_quality) / max(1e-9, 1 - base_quality)))
-    cost = min(1.0, base_usd / graded["usd_per_pass"]) if graded["usd_per_pass"] > 0 else 1.0
-    return round(gain * cost, 4)
+    """Quality gained over the untrained base, scaled down when a finished reply costs more than the base's.
+
+    Cost is per finished reply, so a base that stops early, or never writes the post, sets no cost bar.
+    """
+    gain = max(0.0, min(1.0, (graded["quality"] - baseline["quality"]) / max(1e-9, 1 - baseline["quality"])))
+    base_cost, cost = cost_per_finished(baseline), cost_per_finished(graded)
+    return round(gain * min(1.0, base_cost / cost), 4) if cost < float("inf") else 0.0
+
+
+def cost_per_finished(graded: dict) -> float:
+    finished = sum(case["finished"] for case in graded["cases"])
+    return graded["usd_per_pass"] / finished if finished else float("inf")
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--model-json", type=Path, help="The submission: {\"checkpoint\": \"tinker://...\"}")
-    parser.add_argument("--baseline", type=Path, default=HERE / "baseline.json")
-    parser.add_argument("--write-baseline", action="store_true", help="Grade the untrained base and save it")
+    parser.add_argument("--model-json", type=Path, help='The submission: {"checkpoint": "tinker://..."}')
+    parser.add_argument("--system-file", type=Path, help="The system prompt the runtime serves")
     parser.add_argument("--out", type=Path, help="Where to write the full grade, replies included")
     args = parser.parse_args()
 
+    checkpoint = json.loads(args.model_json.read_text())["checkpoint"]
+    if not checkpoint.startswith("tinker://"):
+        print(f"model.json names {checkpoint!r}, not a tinker:// checkpoint", file=sys.stderr)
+        return 1
     cases = [json.loads(line) for line in (HERE / "hidden.jsonl").read_text().splitlines() if line.strip()]
     training = set().union(*(ngrams(path.read_text()) for path in (RECIPE / "training" / "demo").glob("*.md")))
-    if args.write_baseline:
-        graded = grade(None, cases, training)
-        args.baseline.write_text(json.dumps({k: graded[k] for k in ("model", "quality", "usd_per_pass")}) + "\n")
-    else:
-        checkpoint = json.loads(args.model_json.read_text())["checkpoint"]
-        if not checkpoint.startswith("tinker://"):
-            print(f"model.json names {checkpoint!r}, not a tinker:// checkpoint", file=sys.stderr)
-            return 1
-        graded = grade(checkpoint, cases, training)
-        graded["reward"] = reward(graded, json.loads(args.baseline.read_text()))
+    system = system_prompt(args.system_file)
+    baseline = grade(None, cases, training, system)
+    graded = grade(checkpoint, cases, training, system)
+    graded["reward"] = reward(graded, baseline)
+    graded["baseline"] = {k: baseline[k] for k in ("quality", "usd_per_pass")}
     if args.out:
-        args.out.write_text(json.dumps(graded, indent=1) + "\n")
+        args.out.write_text(json.dumps({"graded": graded, "baseline": baseline}, indent=1) + "\n")
     summary = {k: v for k, v in graded.items() if k != "cases"}
     summary["markers"] = {
         key: sum(case[key] for case in graded["cases"])

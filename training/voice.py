@@ -181,6 +181,8 @@ def build(args: argparse.Namespace) -> None:
                     "expected": {"post": row["text"], "kind": row["kind"]},
                 }
             )
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    args.holdout.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text("".join(json.dumps(row) + "\n" for row in train))
     args.holdout.write_text("".join(json.dumps(row) + "\n" for row in held))
     print(f"{len(train)} rows to {args.out}; {len(held)} held-out cases to {args.holdout}")

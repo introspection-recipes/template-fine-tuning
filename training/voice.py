@@ -16,7 +16,8 @@ comparison scores writing the training never saw.
 
 A chunk keeps its kind, split and prompt across runs, so adding writing later only adds chunks to
 write prompts for; a chunk whose text changed loses its prompt. The rows are training-format
-conversations labelled `voice-seed`. Their system message is the voice agent's, or `--system-file`
+conversations labelled `voice-seed`, one per chunk for SFT, and for each stiff draft a pair too,
+the post preferred over the draft itself, for DPO. Their system message is the voice agent's, or `--system-file`
 for the prompt the runtime actually sends. `--placeholder-prompts` fills missing prompts with a
 one-line brief from the chunk's first sentence: enough to try the pipeline, never to train a voice.
 """
@@ -165,7 +166,7 @@ def prepare(args: argparse.Namespace) -> None:
     write_jsonl(args.chunks, chunks)
 
     system = args.system_file.read_text().strip() if args.system_file else system_prompt()
-    train, held, waiting = [], [], 0
+    train, pairs, held, waiting = [], [], [], 0
     for row in chunks:
         prompt = row["prompt"].strip() or (placeholder(row) if args.placeholder_prompts else "")
         if not prompt:
@@ -178,6 +179,15 @@ def prepare(args: argparse.Namespace) -> None:
                 {"role": "assistant", "content": row["text"], "trainable": True},
             ]
             train.append({"messages": messages, "metadata": {"labels": [LABEL, f"voice-{row['kind']}"]}})
+            if row["kind"] == "draft":
+                stiff = re.sub(r"^draft:\s*", "", prompt, flags=re.IGNORECASE)
+                pairs.append(
+                    {
+                        "messages": messages,
+                        "rejected": [{"role": "assistant", "content": stiff}],
+                        "metadata": {"labels": [LABEL, "voice-pair"]},
+                    }
+                )
         else:
             case = "voice-" + re.sub(r"[^a-z0-9]+", "-", row["id"].lower()).strip("-")
             held.append(
@@ -189,10 +199,10 @@ def prepare(args: argparse.Namespace) -> None:
                     "expected": {"post": row["text"], "kind": row["kind"]},
                 }
             )
-    write_jsonl(args.rows, train)
+    write_jsonl(args.rows, train + pairs)
     write_jsonl(args.holdout, held)
     print(
-        f"{len(posts)} posts, {len(chunks)} chunks: {len(train)} rows to {args.rows}, "
+        f"{len(posts)} posts, {len(chunks)} chunks: {len(train)} rows and {len(pairs)} pairs to {args.rows}, "
         f"{len(held)} held-out cases to {args.holdout}"
     )
     if waiting:

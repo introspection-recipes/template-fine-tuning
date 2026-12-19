@@ -14,19 +14,20 @@ target:
   script: training/router.py
 
 train:
-  method: dpo
   provider: fireworks
   base_model: accounts/fireworks/models/glm-5p3-flash
-  dpo:
-    beta: 0.1                   # how far the tuned model may move from the base
   lora_rank: 8
-  epochs: 1
-  batch_size: 8                 # pairs
-  learning_rate: 1.0e-5         # DPO moves a model the base already holds: about a tenth of SFT's
   max_seq_len: 2048
   seed: 0
   validation_fraction: 0.1      # pairs held out for the test loss and preference accuracy
   eval_every: 5
+  stages:
+    - method: dpo
+      epochs: 1
+      batch_size: 8             # pairs
+      learning_rate: 1.0e-5     # DPO moves a model the base already holds: about a tenth of SFT's
+      dpo:
+        beta: 0.1               # how far the tuned model may move from the base
 
 evaluate:
   max_tokens: 256

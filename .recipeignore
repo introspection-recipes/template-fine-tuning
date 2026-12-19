@@ -5,3 +5,5 @@ eval-runs/
 # The training spec, its target script and the dataset tooling: read from the repository, not the
 # deployed version.
 training/
+# Prepared training rows and held-out cases: written on your machine from your own writing.
+data/

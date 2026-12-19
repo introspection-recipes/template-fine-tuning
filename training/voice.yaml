@@ -1,0 +1,34 @@
+# The voice agent's spec: your own posts as the replies, and the notes, briefs and drafts written for
+# them as the prompts, trained with SFT and then DPO, which prefers each post over the stiff draft it
+# was written from. training/voice.py prepare writes both kinds of row into one file. A training task
+# reads `train.provider`, `train.base_model` and `train.max_steps` from it today (README's "What the
+# platform reads today").
+
+agent: voice
+
+select:
+  include: [voice-seed]
+  holdout: data/voice/held-out.jsonl      # whole posts never trained on, written by training/voice.py
+
+train:
+  provider: tinker
+  base_model: thinkingmachines/Inkling-2-Mini:peft:65536:free   # free and rate-limited; Inkling-2-Small for a stronger voice
+  lora_rank: 32
+  max_seq_len: 4096
+  batch_size: 8
+  seed: 0
+  validation_fraction: 0.1
+  eval_every: 5
+  stages:
+    - method: sft               # rows without `rejected`: the post is the reply
+      epochs: 2
+      learning_rate: 1.0e-4
+    - method: dpo               # rows with `rejected`: the post over the stiff draft
+      epochs: 1
+      learning_rate: 1.5e-5
+      dpo:
+        beta: 0.07
+
+evaluate:
+  max_tokens: 1024
+  temperature: 0.7

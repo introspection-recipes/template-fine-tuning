@@ -17,6 +17,11 @@ training/prompt-router-sft.yaml  SFT spec: datasets, held-out cases, provider, m
 training/prompt-router-dpo.yaml  DPO spec: the same agent, trained on preference pairs
 training/router.py               builds the reply to train on from labels; labels a public dataset for import
 training/pairs.py                builds DPO preference pairs from reviewed replies
+
+agents/voice.yaml                a second agent: writes a post in your voice, trained on Tinker
+judges/voice-post.yaml           online judge: the reply is the post, with no assistant framing
+training/voice-sft.yaml          its SFT spec
+training/voice.py                builds its rows from your own posts; training/demo/ has four to try
 ```
 
 Only `agents/`, `prompts/` and `judges/` deploy; `evals/` and `training/` are read from the
@@ -203,6 +208,58 @@ way, which starts at 0 and should rise.
 | `select.holdout` | Not yet: the run holds out `validation_fraction` of its rows for the test loss |
 | `target.script` | Not yet: the run trains on the labelled replies as written |
 | `train.method` | Not yet: a training runs `sft` unless it names `method: dpo` itself ([Train with DPO](#train-with-dpo)) |
+
+## Train a tone of voice
+
+The `voice` agent writes posts the way you do. Its examples are your own posts as the replies, each
+with a prompt written for it: rough notes, a topic brief or a stiff draft, the three ways someone
+asks for a post. It trains on Tinker, whose tuned model answers as soon as training ends, starting
+on the free `Inkling-2-Mini` tier.
+
+**Your writing.** Markdown or text files, one post each, and a LinkedIn export (Settings, Data
+privacy, Get a copy of your data: `Shares.csv` and `Articles/`). Put them under `writing/`, which
+is ignored. Thirty posts or more make a voice; short posts alone make a thin one, so add longer
+writing if you have it.
+
+**Prepare, then write the prompts.** `prepare` splits long posts at paragraphs and holds out whole
+posts for the comparison. Each chunk then needs its `prompt`, written from the text without reusing
+its phrasing, as its `instruction` says, so the model learns to supply the voice rather than copy
+the prompt. The Operator writes them with you; any model you trust with your writing will do.
+
+```bash
+python3 training/voice.py prepare writing/            # data/voice/chunks.jsonl
+# fill in each chunk's "prompt"
+python3 training/voice.py build                       # data/voice/voice.labelled.jsonl, held-out.jsonl
+```
+
+To try the pipeline first, `prepare training/demo` and `build --placeholder-prompts`, which fills
+each prompt from the post's first sentence. That checks the plumbing, not a voice.
+
+**Import, train and chat**, with a Tinker key in the project as in the quick start above
+(`TINKER_API_KEY`, `--provider tinker`):
+
+```bash
+introspection conversations import data/voice/voice.labelled.jsonl \
+  -r prompt-router -e staging --label voice-seed --wait
+TRAINING=$(introspection training start -r prompt-router -e staging --agent voice \
+  --label voice-seed --max-steps 5 --query task.id -o table)
+introspection training logs $TRAINING -f
+introspection tasks create -r prompt-router -e staging --model $TRAINING \
+  --prompt "Notes: shipped onboarding v2. users still drop at the API key step. it was the copy button."
+```
+
+Ask it for a held-out case's prompt in `data/voice/held-out.jsonl` and compare its reply with that
+post (`expected.post`) and with the base model's. A reply that
+repeats long runs of a training post has memorised rather than learnt the voice: fewer epochs or a
+lower learning rate.
+
+**With the Operator**, from a checkout of this repository:
+
+```text
+Read this Recipe's README, "Train a tone of voice". My writing is under writing/. Run prepare, then
+write each chunk's prompt following its instruction, and show me ten before writing the rest. Build,
+import, run a 5-step trial and report its loss, then ask me before the full training.
+```
 
 ## Check the agent
 

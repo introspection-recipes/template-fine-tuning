@@ -14,16 +14,37 @@ Pi on the same task.
 | `harbor/recipe_pi.py` | Harbor's Pi agent on this machine's Pi subscription, alone or running the Recipe agent |
 | `run.sh` | One Harbor trial |
 
-## Run
+## Reproduce the first run
+
+You need Docker, [Harbor](https://github.com/laude-institute/harbor) (0.24 or later), Pi signed in to an OpenAI
+subscription (`pi` then `/login`, OpenAI Codex), and a Tinker API key with about $6 of credit.
 
 ```bash
+cd tinkerbench
+(umask 077; printf 'TINKER_API_KEY=' > ~/.config/tinker.env)
+stty -echo; head -n 1 >> ~/.config/tinker.env; stty echo   # paste the key, then Enter
 python3 build.py contract-clauses --budget 5 --minutes 60
-ENV_FILE=~/.config/tinker.env ./run.sh first stages     # or: ./run.sh first pi
+ENV_FILE=~/.config/tinker.env ./run.sh first stages
 ```
 
-`ENV_FILE` is a file only you can read (`chmod 600`) holding `TINKER_API_KEY`. The agent runs on the OpenAI
-subscription Pi is signed in to (`openai-codex/gpt-6.2-sol`); pass a fourth argument for another Pi model. Each trial
-spends up to `--budget` on training, and grading spends about as much again.
+`build.py` fetches the task at the pinned TinkerBench revision and bakes introspection-transform 0.9.0 into its image.
+`run.sh` starts one Harbor trial: the `stages` agent on `openai-codex/gpt-6.2-sol` with high thinking, a $5 Tinker
+budget, and grading capped at $10. Pass a fourth argument for another Pi model, or `pi` instead of `stages` for plain
+Pi on the same model, the baseline to compare with. The result is in `runs/first/stages/contract-clauses/*/verifier/`:
+`score.json` holds the reward, and the agent's own report ends `agent/pi.txt`.
+
+What the first run got (2026-12-20). An agent's choices differ from run to run, so expect a spread, not these numbers:
+
+| | |
+| --- | --- |
+| Base model | `nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16`, thinking off |
+| Dev F1, 372 items | base 0.405, after SFT 0.542, after DPO 0.485, so SFT was submitted |
+| Held-out F1 | 0.519 |
+| Reward | 0.025 |
+| Tinker spend | $4.17 training and scoring, $0.57 grading |
+
+DPO against the base model's replies lowered dev F1 here: on an extraction task the base often answers in part right,
+so its reply is a poor rejected side.
 
 TinkerBench's tasks and every run stay out of git (`evals/`, `runs/`): its data must never enter a repository or a
 training corpus, and runs are never uploaded.

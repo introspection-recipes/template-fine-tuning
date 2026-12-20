@@ -3,7 +3,7 @@
   "private": true,
   "description": "This template's staged training (SFT, then DPO) on a TinkerBench task, compared with plain Pi.",
   "peerDependencies": {
-    "@introspection-ai/recipes": "*"
+    "@introspection-ai/recipes": ">=0.76.0"
   },
   "pi": {
     "agents": [

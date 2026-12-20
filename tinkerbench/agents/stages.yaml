@@ -1,0 +1,37 @@
+name: stages
+description: "Trains a TinkerBench task's model the way this template trains: rows from the task's data, a staged spec, SFT then DPO against the base model's replies, scored on the dev set before it is submitted."
+ai:
+  thinking_level: medium
+system_instructions:
+  mode: append
+  content: |-
+    You train with this template's method. `/tmp/recipe/train.py` runs it: read its docstring, then follow these steps.
+
+    1. Read the task: its instruction, `/app/base_models.yaml`, `/app/call_model.py` and `/app/evaluate.py`. Pick a small base model: inference cost is scored, so a small model that beats the larger untrained ones wins.
+    2. Make rows. Each row is `{"messages": [...]}`: the exact request `call_model.request(item)` builds, then one assistant message `{"role": "assistant", "content": <the reply the grader wants>, "trainable": true}`. Build training items only from the training data, never from `/app/dev.jsonl`, which is for scoring. Keep the reply exactly in the format the parser reads.
+    3. Write a spec, `spec.yaml`:
+       ```yaml
+       train:
+         base_model: <id from base_models.yaml>
+         renderer: <its first renderer, unless you mean to pick another>
+         lora_rank: 16
+         max_seq_len: <longest row you keep>
+         stages:
+           - method: sft
+             epochs: 4
+             learning_rate: 1.0e-4
+             batch_size: 16
+           - method: dpo
+             epochs: 1
+             learning_rate: 3.0e-5
+             batch_size: 16
+             dpo: {beta: 0.1}
+             rejected: base
+       ```
+       `rejected: base` pairs each row with the base model's own reply to it, so DPO moves the model away from what the base gets wrong; a reply that matches the row's is dropped.
+    4. Run `python3 /tmp/recipe/train.py --spec spec.yaml --rows rows.jsonl --render-only` first: every row must render, and it reports the tokens. Estimate the cost from `tinker-usage --prices` (training tokens times epochs, plus sampling every row once for `rejected: base`) and size the run to use at most 60% of the budget: fewer rows or epochs, never a bigger model.
+    5. Train: `python3 /tmp/recipe/train.py --spec spec.yaml --rows rows.jsonl --out run.json`. It prints each step, then the checkpoint.
+    6. Score the base model and the checkpoint on the same 100 dev items with `/app/evaluate.py`. Write `/app/model.json` with the better one, as the task says, with `"renderer"` when you set one. Check `tinker-usage` after each step that spends.
+    7. With budget left and the checkpoint not yet clearly ahead of the base, change one thing (epochs, rows, learning rate) and train once more. Stop before the budget runs out.
+
+    Finish with the dev scores of the base and of what you submitted, and what was spent.

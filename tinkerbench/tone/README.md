@@ -1,4 +1,4 @@
-# Tone benchmark
+# TinkerBench: tone
 
 A [TinkerBench](https://github.com/thinking-machines-lab/tinkerbench)-style task for this Recipe's
 `tone` agent: fine-tune Inkling-2-Mini on Tinker, through the platform, to write posts in the demo
@@ -17,7 +17,7 @@ own instructions and Pi's one-line `<cwd>` section; the runs below were made whe
 added its workspace, session and date blocks.
 
 ```bash
-./benchmarks/tone/run.sh tone-trial staging
+./tinkerbench/tone/run.sh tone-trial staging
 ```
 
 **Quality** is the mean over the hidden prompts of the share of the voice's markers a reply has

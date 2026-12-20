@@ -5,4 +5,4 @@ __pycache__/
 .env
 eval-runs/
 writing/
-benchmarks/tone/runs/
+tinkerbench/tone/runs/

@@ -7,4 +7,4 @@ eval-runs/
 training/
 # Prepared training rows and held-out cases: written on your machine from your own writing.
 data/
-benchmarks/
+tinkerbench/

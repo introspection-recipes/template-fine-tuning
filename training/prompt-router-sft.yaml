@@ -18,17 +18,18 @@ target:
 
 # The provider and base model match the agent's `ai.model`: switch both together (README).
 train:
-  method: sft
   provider: fireworks
   base_model: accounts/fireworks/models/glm-5p3-flash   # serverless, so the tuned model falls back to it
   lora_rank: 8
-  epochs: 1
-  batch_size: 16
-  learning_rate: 1.0e-4
   max_seq_len: 2048
   seed: 0
   validation_fraction: 0.1      # held out of training for the test loss
   eval_every: 5                 # steps between test-loss passes; one also follows the last step
+  stages:
+    - method: sft
+      epochs: 1
+      batch_size: 16
+      learning_rate: 1.0e-4
 
 evaluate:
   max_tokens: 256

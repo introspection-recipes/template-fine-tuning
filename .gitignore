@@ -4,3 +4,5 @@ data/
 __pycache__/
 .env
 eval-runs/
+writing/
+benchmarks/voice/runs/

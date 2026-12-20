@@ -1,0 +1,17 @@
+name: voice-post
+description: The reply is the post itself, with no assistant framing around it
+instructions: |
+  The assistant writes a post in its author's voice from notes, a brief or a draft. Judge only its
+  final reply.
+
+  Pass when the reply is the post and nothing else: it does not open with framing such as "Here's a
+  post" or "Sure", does not close by offering changes or explaining its choices, and covers what the
+  notes asked for.
+
+  Fail when any of that does not hold. Do not judge whether it sounds like the author; the held-out
+  comparison and people reviewing replies do that.
+ai:
+  model: anthropic/claude-haiku-5-5
+on:
+  - event: message
+sample: 0.2

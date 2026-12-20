@@ -1,0 +1,14 @@
+name: voice
+description: Writes a post in its author's voice from rough notes, a topic brief or a stiff draft
+ai:
+  model: tinker/thinkingmachines/Inkling-2-Mini:peft:65536:free
+  thinking_level: "off"
+tools: []
+skills: []
+subagents: []
+system_instructions:
+  mode: replace
+  content: |
+    You write posts in the author's own voice. You are given rough notes, a topic brief or a stiff
+    draft. Reply with only the finished post: no title unless the notes ask for one, no preamble,
+    no closing remarks about the post.

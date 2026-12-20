@@ -12,10 +12,10 @@ A second agent, `tone-of-voice`, writes posts in your own tone of voice. It trai
 SFT then DPO in one training ([Quick start: a tone of voice on Tinker](#quick-start-a-tone-of-voice-on-tinker)).
 
 ```
-agents/agent.yaml                    the agent: `from:` one of the two below
-agents/fireworks.yaml                the router on Fireworks: no tools; its ai.model is the model training tunes
-agents/tinker.yaml                   the same router on Tinker's free Inkling-2-Mini
-agents/baseten.yaml                  the same router on GLM-5.3-Flash via OpenRouter, the base Baseten trains
+agents/agent.yaml                    the agent: `from:` one of the three below, Fireworks by default
+agents/fireworks.yaml                on Fireworks: no tools; its ai.model is the model training tunes
+agents/tinker.yaml                   the same agent on Tinker's free Inkling-2-Mini
+agents/baseten.yaml                  the same agent on GLM-5.3-Flash via OpenRouter, the base Baseten trains
 prompts/route-a-prompt.md            a starter prompt for chat
 judges/routing-answer.yaml           online judge: one valid object whose route follows its own fields
 evals/vitest/route-held-out.eval.*   30 held-out prompts, never trained on, scored field by field

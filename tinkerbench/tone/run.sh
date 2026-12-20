@@ -30,7 +30,7 @@ sys.exit(1)
 for _ in $(seq 12); do served_prompt > "$out/system.txt" && break; sleep 10; done
 [ -s "$out/system.txt" ] || { echo "the reply's conversation carried no system prompt" >&2; exit 1; }
 
-python3 training/tone.py prepare training/demo --chunks training/demo/chunks.jsonl \
+python3 training/tone-of-voice.py prepare training/demo --chunks training/demo/chunks.jsonl \
   --rows "$out/rows.jsonl" --holdout "$out/held-out.jsonl" --system-file "$out/system.txt"
 training=$(introspection training start -r "$runtime" -e "$environment" --agent tone-of-voice \
   --prompt "@$out/rows.jsonl" --query task.id -o table \

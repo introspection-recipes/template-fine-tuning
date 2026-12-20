@@ -9,7 +9,7 @@ once per prompt.
 
 Train it through the platform: this Recipe's `tone-of-voice` agent and its spec,
 `training/tone-of-voice-sft-dpo.yaml`, on Tinker's `thinkingmachines/Inkling-2-Mini:peft:65536:free`.
-`training/tone.py prepare` writes the rows, `introspection training start` runs a training, and
+`training/tone-of-voice.py prepare` writes the rows, `introspection training start` runs a training, and
 `introspection training logs --follow` reports it. Choose the stages and settings yourself.
 
 Write `model.json` as `{"checkpoint": "tinker://.../sampler_weights/..."}`, naming a checkpoint a

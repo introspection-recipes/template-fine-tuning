@@ -25,7 +25,7 @@ agents/tone-of-voice.yaml            a second agent: writes a post in your voice
 prompts/write-a-post.md              a starter prompt for chat: notes to turn into a post
 judges/tone-of-voice-post.yaml       online judge: the reply is the post, with no assistant framing
 training/tone-of-voice-sft-dpo.yaml  its spec: an sft stage, then a dpo stage against the base model's replies
-training/tone.py                     turns your own posts into its rows; training/demo/ has 40 to try
+training/tone-of-voice.py            turns your own posts into its rows; training/demo/ has 40 to try
 tinkerbench/tone/                    trains the tone-of-voice agent through the platform, grades it on hidden prompts
 ```
 
@@ -180,7 +180,7 @@ introspection bindings credentials create --name TINKER_API_KEY --from-env TINKE
 introspection bindings endpoints create --kind llm --name tinker \
   --provider tinker --credential TINKER_API_KEY
 
-python3 training/tone.py prepare training/demo --chunks training/demo/chunks.jsonl
+python3 training/tone-of-voice.py prepare training/demo --chunks training/demo/chunks.jsonl
 
 TRAINING=$(introspection training start -r prompt-router -e staging --agent tone-of-voice \
   --prompt @data/tone/tone.labelled.jsonl --query task.id -o table --metadata '{"training": {
@@ -272,9 +272,9 @@ any model you trust with your writing will do. Run `prepare` again whenever prom
 writing is added: chunks keep their prompts, and it says how many still need one.
 
 ```bash
-python3 training/tone.py prepare writing/       # data/tone/chunks.jsonl, the rows and held-out cases
+python3 training/tone-of-voice.py prepare writing/       # data/tone/chunks.jsonl, the rows and held-out cases
 # write each chunk's "prompt" in data/tone/chunks.jsonl
-python3 training/tone.py prepare writing/       # again, until no chunk needs a prompt
+python3 training/tone-of-voice.py prepare writing/       # again, until no chunk needs a prompt
 ```
 
 **To try it first**, `training/demo/` holds 40 posts by a made-up bike-shop owner, in a voice the
@@ -282,7 +282,7 @@ base model does not write in (all lowercase, a number in the first line, a closi
 their prompts already written in `training/demo/chunks.jsonl`:
 
 ```bash
-python3 training/tone.py prepare training/demo --chunks training/demo/chunks.jsonl
+python3 training/tone-of-voice.py prepare training/demo --chunks training/demo/chunks.jsonl
 ```
 
 **Pairs.** The DPO stage prefers each post over the base model's own reply to its prompt, which

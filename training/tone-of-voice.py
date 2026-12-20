@@ -3,9 +3,9 @@
 One command, run again as prompts are written, from the repository's root and with only the
 standard library:
 
-  python3 training/tone.py prepare writing/      # chunks, rows and held-out cases under data/tone/
+  python3 training/tone-of-voice.py prepare writing/      # chunks, rows and held-out cases under data/tone/
   # write each new chunk's `prompt` in data/tone/chunks.jsonl, following its `instruction`
-  python3 training/tone.py prepare writing/      # again: the rows now include those chunks
+  python3 training/tone-of-voice.py prepare writing/      # again: the rows now include those chunks
 
 It reads Markdown and text files (one post each), a LinkedIn export's `Shares.csv` (one post per
 row) and its `Articles/*.html`, drops posts too short to carry a voice and splits long ones at

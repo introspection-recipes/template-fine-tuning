@@ -62,6 +62,6 @@ Dev set, 60 replies, in the order tried; DPO is against the base model's replies
 - **The untrained base never wrote the post** while the runtime served it the workspace block: it
   called a tool to list its files. The runtime now serves a tool-less agent its instructions alone.
   Trained on those, the tuned stages score 0.88 on dev, and 0.89 with Pi's `<cwd>` line added: the
-  line does not matter, and rows from `tone.py prepare` need no `--system-file`.
+  line does not matter, and rows from `tone-of-voice.py prepare` need no `--system-file`.
 - **Greedy decoding misleads.** Sampled at temperature 0, half the tuned replies loop on `rule:`
   lines to the token limit; at the served temperature almost none do.

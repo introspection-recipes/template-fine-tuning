@@ -12,7 +12,9 @@ A second agent, `tone-of-voice`, writes posts in your own tone of voice. It trai
 SFT then DPO in one training ([Quick start: a tone of voice on Tinker](#quick-start-a-tone-of-voice-on-tinker)).
 
 ```
-agents/agent.yaml                    the agent: no tools; its ai.model is the model training tunes
+agents/agent.yaml                    the agent: `from:` one of the two below
+agents/fireworks.yaml                the router on Fireworks: no tools; its ai.model is the model training tunes
+agents/tinker.yaml                   the same router on Tinker's free Inkling-2-Mini
 prompts/route-a-prompt.md            a starter prompt for chat
 judges/routing-answer.yaml           online judge: one valid object whose route follows its own fields
 evals/vitest/route-held-out.eval.*   30 held-out prompts, never trained on, scored field by field
@@ -66,7 +68,8 @@ the one the model gave ([Train with DPO](#train-with-dpo)).
 
 ## Choose a provider
 
-The provider is the agent's `ai.model`. Change it and the spec's `train` block together:
+The provider is the agent's `ai.model`. `agents/agent.yaml` takes it `from: fireworks` or
+`from: tinker`, so switching between them is that one line, and the spec's `train` block with it:
 
 | Provider | `agents/agent.yaml` `ai.model` | spec `train.provider` / `base_model` | Serves the tuned model |
 | --- | --- | --- | --- |

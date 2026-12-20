@@ -2,8 +2,7 @@
 # them as the prompts, trained with SFT and then DPO. DPO prefers each post over the base model's own
 # reply to its prompt, and over the stiff draft it was written from; training/tone-of-voice.py prepare writes
 # the rows and the draft pairs into one file. A training task
-# reads `train.provider`, `train.base_model` and `train.max_steps` from it today (README's "What the
-# platform reads today").
+# reads `train` from it today (README's "What the platform reads today").
 
 agent: tone-of-voice
 

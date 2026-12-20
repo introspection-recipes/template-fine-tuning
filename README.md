@@ -15,6 +15,7 @@ SFT then DPO in one training ([Quick start: a tone of voice on Tinker](#quick-st
 agents/agent.yaml                    the agent: `from:` one of the two below
 agents/fireworks.yaml                the router on Fireworks: no tools; its ai.model is the model training tunes
 agents/tinker.yaml                   the same router on Tinker's free Inkling-2-Mini
+agents/baseten.yaml                  the same router on GLM-5.3-Flash via OpenRouter, the base Baseten trains
 prompts/route-a-prompt.md            a starter prompt for chat
 judges/routing-answer.yaml           online judge: one valid object whose route follows its own fields
 evals/vitest/route-held-out.eval.*   30 held-out prompts, never trained on, scored field by field
@@ -68,14 +69,14 @@ the one the model gave ([Train with DPO](#train-with-dpo)).
 
 ## Choose a provider
 
-The provider is the agent's `ai.model`. `agents/agent.yaml` takes it `from: fireworks` or
-`from: tinker`, so switching between them is that one line, and the spec's `train` block with it:
+The provider is the agent's `ai.model`. `agents/agent.yaml` takes it `from: fireworks`,
+`from: tinker` or `from: baseten`, so switching between them is that one line, and the spec's `train` block with it:
 
 | Provider | `agents/agent.yaml` `ai.model` | spec `train.provider` / `base_model` | Serves the tuned model |
 | --- | --- | --- | --- |
 | **Fireworks** (default) | `fireworks/accounts/fireworks/models/glm-5p3-flash` | `fireworks` / `accounts/fireworks/models/glm-5p3-flash` | A dedicated deployment, per GPU-hour while it runs |
 | **Tinker** | `tinker/thinkingmachines/Inkling-2-Mini:peft:65536:free` | `tinker` / `thinkingmachines/Inkling-2-Mini:peft:65536:free` | Serverless, as soon as training ends |
-| **Baseten** | `baseten/zai-org/GLM-5.3-Flash` | `baseten` / `zai-org/GLM-5.3-Flash` | A dedicated deployment, per GPU-hour; also needs a Hugging Face key |
+| **Baseten** | `openrouter/z-ai/glm-5.3-flash` until a tuned model is deployed; needs an OpenRouter key | `baseten` / `zai-org/GLM-5.3-Flash` | A dedicated deployment, per GPU-hour; also needs a Hugging Face key |
 
 Training is billed by the provider to your account. A dedicated deployment of a large model costs
 tens of dollars an hour while a replica runs; the training page's switch disables it, and an

@@ -1,15 +1,15 @@
-# The voice agent's spec: your own posts as the replies, and the notes, briefs and drafts written for
+# The tone-of-voice agent's spec: your own posts as the replies, and the notes, briefs and drafts written for
 # them as the prompts, trained with SFT and then DPO. DPO prefers each post over the base model's own
-# reply to its prompt, and over the stiff draft it was written from; training/voice.py prepare writes
+# reply to its prompt, and over the stiff draft it was written from; training/tone-of-voice.py prepare writes
 # the rows and the draft pairs into one file. A training task
 # reads `train.provider`, `train.base_model` and `train.max_steps` from it today (README's "What the
 # platform reads today").
 
-agent: voice
+agent: tone-of-voice
 
 select:
-  include: [voice-seed]
-  holdout: data/voice/held-out.jsonl      # whole posts never trained on, written by training/voice.py
+  include: [tone-of-voice-seed]
+  holdout: data/tone-of-voice/held-out.jsonl      # whole posts never trained on, written by training/tone-of-voice.py
 
 train:
   provider: tinker
@@ -22,7 +22,7 @@ train:
   eval_every: 5
   stages:
     - method: sft               # rows without `rejected`: the post is the reply
-      epochs: 8                 # the test loss turns after 3, the voice keeps improving: benchmarks/voice
+      epochs: 8                 # the test loss turns after 3, the voice keeps improving
       learning_rate: 1.0e-4
     - method: dpo               # rows with `rejected`: the post over the stiff draft
       rejected: base            # and every post over the base model's reply to its prompt

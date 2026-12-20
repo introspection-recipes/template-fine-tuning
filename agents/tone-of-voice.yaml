@@ -1,4 +1,4 @@
-name: voice
+name: tone-of-voice
 description: Writes a post in its author's voice from rough notes, a topic brief or a stiff draft
 ai:
   model: tinker/thinkingmachines/Inkling-2-Mini:peft:65536:free

@@ -1,4 +1,4 @@
-name: voice-post
+name: tone-of-voice-post
 description: The reply is the post itself, with no assistant framing around it
 instructions: |
   The assistant writes a post in its author's voice from notes, a brief or a draft. Judge only its

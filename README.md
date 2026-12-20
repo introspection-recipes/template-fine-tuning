@@ -8,28 +8,29 @@ from. The agent is a toy prompt router: it reads one prompt and answers with one
 whether a small or a big model should serve it. Its conversations, labelled, become the dataset; a
 training tunes the agent's own model on your provider account; the tuned model answers in its place.
 
-A second agent, `voice`, writes posts in your own tone of voice. It trains on Tinker's Inkling,
+A second agent, `tone-of-voice`, writes posts in your own tone of voice. It trains on Tinker's Inkling,
 SFT then DPO in one training ([Quick start: a tone of voice on Tinker](#quick-start-a-tone-of-voice-on-tinker)).
 
 ```
-agents/agent.yaml                the agent: no tools; its ai.model is the model training tunes
-prompts/route-a-prompt.md        a starter prompt for chat
-judges/routing-answer.yaml       online judge: one valid object whose route follows its own fields
-evals/                           30 held-out prompts, never trained on, scored field by field
-training/prompt-router-sft.yaml  SFT spec: datasets, held-out cases, provider, model, one sft stage
-training/prompt-router-dpo.yaml  DPO spec: the same agent, one dpo stage on preference pairs
-training/router.py               builds the reply to train on from labels; labels a public dataset for import
-training/pairs.py                builds DPO preference pairs from reviewed replies
+agents/agent.yaml                    the agent: no tools; its ai.model is the model training tunes
+prompts/route-a-prompt.md            a starter prompt for chat
+judges/routing-answer.yaml           online judge: one valid object whose route follows its own fields
+evals/vitest/route-held-out.eval.*   30 held-out prompts, never trained on, scored field by field
+training/prompt-router-sft.yaml      SFT spec: datasets, held-out cases, provider, model, one sft stage
+training/prompt-router-dpo.yaml      DPO spec: the same agent, one dpo stage on preference pairs
+training/router.py                   builds the reply to train on from labels; labels a public dataset for import
+training/pairs.py                    builds DPO preference pairs from reviewed replies
 
-agents/voice.yaml                a second agent: writes a post in your voice, trained on Tinker
-judges/voice-post.yaml           online judge: the reply is the post, with no assistant framing
-training/voice-sft-dpo.yaml      its spec: an sft stage, then a dpo stage against the base model's replies
-training/voice.py                turns your own posts into its rows; training/demo/ has 40 to try
-benchmarks/voice/                trains the voice agent through the platform, grades it on hidden prompts
+agents/tone-of-voice.yaml            a second agent: writes a post in your voice, trained on Tinker
+prompts/write-a-post.md              a starter prompt for chat: notes to turn into a post
+judges/tone-of-voice-post.yaml       online judge: the reply is the post, with no assistant framing
+training/tone-of-voice-sft-dpo.yaml  its spec: an sft stage, then a dpo stage against the base model's replies
+training/tone-of-voice.py            turns your own posts into its rows; training/demo/ has 40 to try
+evals/vitest/tone-of-voice.eval.*    12 held-out prompts, each reply scored on the author's markers
 ```
 
-Only `agents/`, `prompts/` and `judges/` deploy; `evals/`, `training/` and `benchmarks/` are read
-from the repository (`.recipeignore`). Both agents declare no tools, so the runtime serves each its
+Only `agents/`, `prompts/` and `judges/` deploy; `evals/` and `training/` are read from the
+repository (`.recipeignore`). Both agents declare no tools, so the runtime serves each its
 own instructions, the system prompt its training rows carry.
 
 ## What a Recipe needs to train
@@ -40,7 +41,7 @@ own instructions, the system prompt its training rows carry.
 - **A training spec**, `training/<what it trains>-<its stages>.yaml`: the labels to train on, the
   held-out cases, the provider and base model, and `train.stages`, the methods it runs in order,
   which the name's suffix lists (`-sft`, `-dpo`, `-sft-dpo`). Each stage continues the weights the
-  one before it left, so SFT then DPO is one spec and one training, as the voice agent's is. One
+  one before it left, so SFT then DPO is one spec and one training, as the tone-of-voice agent's is. One
   agent can have several specs, as this router has; a training names the one it runs.
 - **A target script, only when the reply to train on is built from labels.** This router needs one:
   a reviewer marks a wrong reply with the field labels of the right answer (`complexity-3`,
@@ -56,7 +57,7 @@ promoting the tuned model) is the platform's.
 | --- | --- | --- | --- |
 | **SFT** | [`prompt-router-sft.yaml`](training/prompt-router-sft.yaml) | Labelled replies: the reply to give | `learning_rate: 1e-4` |
 | **DPO** | [`prompt-router-dpo.yaml`](training/prompt-router-dpo.yaml) | Preference pairs: a better and a worse reply to the same prompt, compared on the final answer | `learning_rate: 1e-5`, `dpo.beta: 0.1` |
-| **SFT, then DPO** | [`voice-sft-dpo.yaml`](training/voice-sft-dpo.yaml) | SFT on your posts, then DPO from the SFT weights: each post preferred over the base model's reply (`rejected: base`) and over its stiff draft | each stage its own `learning_rate` |
+| **SFT, then DPO** | [`tone-of-voice-sft-dpo.yaml`](training/tone-of-voice-sft-dpo.yaml) | SFT on your posts, then DPO from the SFT weights: each post preferred over the base model's reply (`rejected: base`) and over its stiff draft | each stage its own `learning_rate` |
 | **GRPO** | not yet | Prompts and a reward judge | |
 
 Start with SFT. DPO suits a model that already answers in the right shape but sometimes picks the
@@ -168,7 +169,7 @@ shows what the provider billed for training and serving under **Spend**.
 
 ## Quick start: a tone of voice on Tinker
 
-The `voice` agent on Tinker's free `Inkling-2-Mini`, trained on the 40 made-up demo posts in
+The `tone-of-voice` agent on Tinker's free `Inkling-2-Mini`, trained on the 40 made-up demo posts in
 `training/demo/`; [Train a tone of voice](#train-a-tone-of-voice) swaps in your own. Tinker serves
 the tuned model as soon as training ends, so there is nothing to deploy.
 
@@ -179,25 +180,24 @@ introspection bindings credentials create --name TINKER_API_KEY --from-env TINKE
 introspection bindings endpoints create --kind llm --name tinker \
   --provider tinker --credential TINKER_API_KEY
 
-python3 training/voice.py prepare training/demo --chunks training/demo/chunks.jsonl
+python3 training/tone-of-voice.py prepare training/demo --chunks training/demo/chunks.jsonl
 
-TRAINING=$(introspection training start -r prompt-router -e staging --agent voice \
-  --prompt @data/voice/voice.labelled.jsonl --query task.id -o table --metadata '{"training": {
+TRAINING=$(introspection training start -r prompt-router -e staging --agent tone-of-voice \
+  --prompt @data/tone-of-voice/tone-of-voice.labelled.jsonl --query task.id -o table --metadata '{"training": {
     "lora_rank": 32, "max_seq_len": 4096,
     "stages": [{"method": "sft", "epochs": 8, "learning_rate": 1e-4},
                {"method": "dpo", "epochs": 2, "learning_rate": 3e-5, "dpo_beta": 0.1,
                 "rejected": "base"}]}}')
 introspection training logs $TRAINING -f
-introspection tasks create -r prompt-router -e staging --agent voice --model $TRAINING \
+introspection tasks create -r prompt-router -e staging --agent tone-of-voice --model $TRAINING \
   --prompt "notes: 3 flats this week. all the same tyre. cheap tubes, not bad luck."
 ```
 
-The voice agent declares no tools, so the runtime serves it its own instructions, the system
+The tone-of-voice agent declares no tools, so the runtime serves it its own instructions, the system
 prompt the rows above carry. Give it tools and the runtime adds its workspace and session blocks:
-then prepare the rows with the prompt a served reply recorded (`--system-file`), as
-`benchmarks/voice/run.sh` does. Its README has the scores.
+then prepare the rows with the prompt a served reply recorded (`--system-file`).
 
-The stages are [`training/voice-sft-dpo.yaml`](training/voice-sft-dpo.yaml)'s, passed in `--metadata` until a
+The stages are [`training/tone-of-voice-sft-dpo.yaml`](training/tone-of-voice-sft-dpo.yaml)'s, passed in `--metadata` until a
 training reads them from the spec. The tuned model answers all lowercase, a number in its first
 line and a closing `rule:`, which the base model never does.
 
@@ -253,7 +253,7 @@ way, which starts at 0 and should rise.
 
 ## Train a tone of voice
 
-The `voice` agent writes posts the way you do. Its examples are your own posts as the replies, each
+The `tone-of-voice` agent writes posts the way you do. Its examples are your own posts as the replies, each
 with a prompt written for it: rough notes, a topic brief or a stiff draft, the three ways someone
 asks for a post. It trains on Tinker, whose tuned model answers as soon as training ends, starting
 on the free `Inkling-2-Mini` tier.
@@ -271,9 +271,9 @@ any model you trust with your writing will do. Run `prepare` again whenever prom
 writing is added: chunks keep their prompts, and it says how many still need one.
 
 ```bash
-python3 training/voice.py prepare writing/       # data/voice/chunks.jsonl, the rows and held-out cases
-# write each chunk's "prompt" in data/voice/chunks.jsonl
-python3 training/voice.py prepare writing/       # again, until no chunk needs a prompt
+python3 training/tone-of-voice.py prepare writing/       # data/tone-of-voice/chunks.jsonl, the rows and held-out cases
+# write each chunk's "prompt" in data/tone-of-voice/chunks.jsonl
+python3 training/tone-of-voice.py prepare writing/       # again, until no chunk needs a prompt
 ```
 
 **To try it first**, `training/demo/` holds 40 posts by a made-up bike-shop owner, in a voice the
@@ -281,7 +281,7 @@ base model does not write in (all lowercase, a number in the first line, a closi
 their prompts already written in `training/demo/chunks.jsonl`:
 
 ```bash
-python3 training/voice.py prepare training/demo --chunks training/demo/chunks.jsonl
+python3 training/tone-of-voice.py prepare training/demo --chunks training/demo/chunks.jsonl
 ```
 
 **Pairs.** The DPO stage prefers each post over the base model's own reply to its prompt, which
@@ -291,10 +291,10 @@ pair of the post over the draft itself.
 
 **Train and chat** as in the [quick start](#quick-start-a-tone-of-voice-on-tinker), on your own
 rows. The rows file trains as it is; importing it as well
-(`introspection conversations import data/voice/voice.labelled.jsonl --label voice-seed`) makes it a
+(`introspection conversations import data/tone-of-voice/tone-of-voice.labelled.jsonl --label tone-of-voice-seed`) makes it a
 dataset you can review, but import it once, since each import adds its rows again.
 
-Give it a held-out case's prompt from `data/voice/held-out.jsonl` and compare its reply with that
+Give it a held-out case's prompt from `data/tone-of-voice/held-out.jsonl` and compare its reply with that
 post (`expected.post`) and with the base model's. A reply that repeats long runs of a training post
 has memorised rather than learnt the voice: fewer epochs or a lower learning rate.
 
@@ -316,10 +316,21 @@ prepare again, run a 5-step trial and report its loss, then ask me before the fu
 introspection check
 introspection local -p "Prove that sqrt(2) is irrational"
 introspection eval approve route-small-01      # each case needs the owner's approval once
-introspection eval run -p evals/vitest
+introspection eval run -p evals/vitest/route-held-out.eval.ts
 ```
 
 Each reply must be exactly one JSON object. The route must follow its own fields: `"small model"`
 only when `complexity` is 1 or 2 and both `math` and `code` are false, as
 `judges/routing-answer.yaml` checks. Each held-out case scores a valid object and each of the five
 fields, and passes only when all six score 1.
+
+The tone-of-voice agent's suite sits beside it. `--agent` applies to every suite a run takes, so
+run each file with its own agent:
+
+```bash
+introspection eval run -p evals/vitest/tone-of-voice.eval.ts --agent tone-of-voice
+```
+
+Each reply is judged on being the post alone and on each of the demo author's markers: lowercase,
+a number in the first line, short paragraphs, 40 to 350 words, a closing `rule:` line. Run it
+before and after a training and compare the two runs with `introspection eval compare`.

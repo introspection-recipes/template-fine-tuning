@@ -23,7 +23,8 @@
     "evals": {}
   },
   "scripts": {
-    "eval": "introspection eval run -p evals/vitest"
+    "eval": "introspection eval run -p evals/vitest/route-held-out.eval.ts",
+    "eval:tone-of-voice": "introspection eval run -p evals/vitest/tone-of-voice.eval.ts --agent tone-of-voice"
   },
   "devDependencies": {
     "@introspection-ai/vitest-evals": ">=0.15.1",

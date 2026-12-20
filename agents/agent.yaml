@@ -1,9 +1,9 @@
-# The agent the runtime chats with: GLM-5.3-Flash through OpenRouter, which needs no key of your own.
+# The agent the runtime chats with: GLM-5.3-Flash on Hugging Face, the base Baseten trains, with a Hugging Face key.
 # fireworks.yaml and tinker.yaml change only its model, to serve a model trained there.
 name: agent
 description: Classifies a prompt and routes it to a small or a big model, answering with one JSON object
 ai:
-  model: openrouter/z-ai/glm-5.3-flash
+  model: huggingface/zai-org/GLM-5.3-Flash
   thinking_level: low
 tools: []
 skills: []

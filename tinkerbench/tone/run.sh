@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Trains the tone agent through the platform on the demo posts, then grades the checkpoint on the
+# Trains the tone-of-voice agent through the platform on the demo posts, then grades the checkpoint on the
 # hidden posts: ./tinkerbench/tone/run.sh <runtime> [environment] [stages as JSON]
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
@@ -11,8 +11,8 @@ stages=${3:-'[{"method": "sft", "epochs": 8, "learning_rate": 1e-4},
 out=tinkerbench/tone/runs/$(date +%Y%m%d-%H%M%S)
 mkdir -p "$out"
 
-# The system prompt the runtime serves the tone agent, read from one reply's conversation.
-probe=$(introspection tasks create -r "$runtime" -e "$environment" --agent tone \
+# The system prompt the runtime serves the tone-of-voice agent, read from one reply's conversation.
+probe=$(introspection tasks create -r "$runtime" -e "$environment" --agent tone-of-voice \
   --prompt "notes: a short test post." --query task.id -o table)
 introspection tasks stream "$probe" > /dev/null
 served_prompt() {
@@ -32,7 +32,7 @@ for _ in $(seq 12); do served_prompt > "$out/system.txt" && break; sleep 10; don
 
 python3 training/tone.py prepare training/demo --chunks training/demo/chunks.jsonl \
   --rows "$out/rows.jsonl" --holdout "$out/held-out.jsonl" --system-file "$out/system.txt"
-training=$(introspection training start -r "$runtime" -e "$environment" --agent tone \
+training=$(introspection training start -r "$runtime" -e "$environment" --agent tone-of-voice \
   --prompt "@$out/rows.jsonl" --query task.id -o table \
   --metadata "{\"training\": {\"lora_rank\": 32, \"max_seq_len\": 4096, \"stages\": $stages}}")
 echo "training $training"

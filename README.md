@@ -8,24 +8,24 @@ from. The agent is a toy prompt router: it reads one prompt and answers with one
 whether a small or a big model should serve it. Its conversations, labelled, become the dataset; a
 training tunes the agent's own model on your provider account; the tuned model answers in its place.
 
-A second agent, `tone`, writes posts in your own tone of voice. It trains on Tinker's Inkling,
+A second agent, `tone-of-voice`, writes posts in your own tone of voice. It trains on Tinker's Inkling,
 SFT then DPO in one training ([Quick start: a tone of voice on Tinker](#quick-start-a-tone-of-voice-on-tinker)).
 
 ```
-agents/agent.yaml                the agent: no tools; its ai.model is the model training tunes
-prompts/route-a-prompt.md        a starter prompt for chat
-judges/routing-answer.yaml       online judge: one valid object whose route follows its own fields
-evals/                           30 held-out prompts, never trained on, scored field by field
-training/prompt-router-sft.yaml  SFT spec: datasets, held-out cases, provider, model, one sft stage
-training/prompt-router-dpo.yaml  DPO spec: the same agent, one dpo stage on preference pairs
-training/router.py               builds the reply to train on from labels; labels a public dataset for import
-training/pairs.py                builds DPO preference pairs from reviewed replies
+agents/agent.yaml                    the agent: no tools; its ai.model is the model training tunes
+prompts/route-a-prompt.md            a starter prompt for chat
+judges/routing-answer.yaml           online judge: one valid object whose route follows its own fields
+evals/                               30 held-out prompts, never trained on, scored field by field
+training/prompt-router-sft.yaml      SFT spec: datasets, held-out cases, provider, model, one sft stage
+training/prompt-router-dpo.yaml      DPO spec: the same agent, one dpo stage on preference pairs
+training/router.py                   builds the reply to train on from labels; labels a public dataset for import
+training/pairs.py                    builds DPO preference pairs from reviewed replies
 
-agents/tone.yaml                 a second agent: writes a post in your voice, trained on Tinker
-judges/tone-post.yaml            online judge: the reply is the post, with no assistant framing
-training/tone-sft-dpo.yaml       its spec: an sft stage, then a dpo stage against the base model's replies
-training/tone.py                 turns your own posts into its rows; training/demo/ has 40 to try
-tinkerbench/tone/                trains the tone agent through the platform, grades it on hidden prompts
+agents/tone-of-voice.yaml            a second agent: writes a post in your voice, trained on Tinker
+judges/tone-post.yaml                online judge: the reply is the post, with no assistant framing
+training/tone-of-voice-sft-dpo.yaml  its spec: an sft stage, then a dpo stage against the base model's replies
+training/tone.py                     turns your own posts into its rows; training/demo/ has 40 to try
+tinkerbench/tone/                    trains the tone-of-voice agent through the platform, grades it on hidden prompts
 ```
 
 Only `agents/`, `prompts/` and `judges/` deploy; `evals/`, `training/` and `tinkerbench/` are read
@@ -40,7 +40,7 @@ own instructions, the system prompt its training rows carry.
 - **A training spec**, `training/<what it trains>-<its stages>.yaml`: the labels to train on, the
   held-out cases, the provider and base model, and `train.stages`, the methods it runs in order,
   which the name's suffix lists (`-sft`, `-dpo`, `-sft-dpo`). Each stage continues the weights the
-  one before it left, so SFT then DPO is one spec and one training, as the tone agent's is. One
+  one before it left, so SFT then DPO is one spec and one training, as the tone-of-voice agent's is. One
   agent can have several specs, as this router has; a training names the one it runs.
 - **A target script, only when the reply to train on is built from labels.** This router needs one:
   a reviewer marks a wrong reply with the field labels of the right answer (`complexity-3`,
@@ -56,7 +56,7 @@ promoting the tuned model) is the platform's.
 | --- | --- | --- | --- |
 | **SFT** | [`prompt-router-sft.yaml`](training/prompt-router-sft.yaml) | Labelled replies: the reply to give | `learning_rate: 1e-4` |
 | **DPO** | [`prompt-router-dpo.yaml`](training/prompt-router-dpo.yaml) | Preference pairs: a better and a worse reply to the same prompt, compared on the final answer | `learning_rate: 1e-5`, `dpo.beta: 0.1` |
-| **SFT, then DPO** | [`tone-sft-dpo.yaml`](training/tone-sft-dpo.yaml) | SFT on your posts, then DPO from the SFT weights: each post preferred over the base model's reply (`rejected: base`) and over its stiff draft | each stage its own `learning_rate` |
+| **SFT, then DPO** | [`tone-of-voice-sft-dpo.yaml`](training/tone-of-voice-sft-dpo.yaml) | SFT on your posts, then DPO from the SFT weights: each post preferred over the base model's reply (`rejected: base`) and over its stiff draft | each stage its own `learning_rate` |
 | **GRPO** | not yet | Prompts and a reward judge | |
 
 Start with SFT. DPO suits a model that already answers in the right shape but sometimes picks the
@@ -168,7 +168,7 @@ shows what the provider billed for training and serving under **Spend**.
 
 ## Quick start: a tone of voice on Tinker
 
-The `tone` agent on Tinker's free `Inkling-2-Mini`, trained on the 40 made-up demo posts in
+The `tone-of-voice` agent on Tinker's free `Inkling-2-Mini`, trained on the 40 made-up demo posts in
 `training/demo/`; [Train a tone of voice](#train-a-tone-of-voice) swaps in your own. Tinker serves
 the tuned model as soon as training ends, so there is nothing to deploy.
 
@@ -181,23 +181,23 @@ introspection bindings endpoints create --kind llm --name tinker \
 
 python3 training/tone.py prepare training/demo --chunks training/demo/chunks.jsonl
 
-TRAINING=$(introspection training start -r prompt-router -e staging --agent tone \
+TRAINING=$(introspection training start -r prompt-router -e staging --agent tone-of-voice \
   --prompt @data/tone/tone.labelled.jsonl --query task.id -o table --metadata '{"training": {
     "lora_rank": 32, "max_seq_len": 4096,
     "stages": [{"method": "sft", "epochs": 8, "learning_rate": 1e-4},
                {"method": "dpo", "epochs": 2, "learning_rate": 3e-5, "dpo_beta": 0.1,
                 "rejected": "base"}]}}')
 introspection training logs $TRAINING -f
-introspection tasks create -r prompt-router -e staging --agent tone --model $TRAINING \
+introspection tasks create -r prompt-router -e staging --agent tone-of-voice --model $TRAINING \
   --prompt "notes: 3 flats this week. all the same tyre. cheap tubes, not bad luck."
 ```
 
-The tone agent declares no tools, so the runtime serves it its own instructions, the system
+The tone-of-voice agent declares no tools, so the runtime serves it its own instructions, the system
 prompt the rows above carry. Give it tools and the runtime adds its workspace and session blocks:
 then prepare the rows with the prompt a served reply recorded (`--system-file`), as
 `tinkerbench/tone/run.sh` does. Its README has the scores.
 
-The stages are [`training/tone-sft-dpo.yaml`](training/tone-sft-dpo.yaml)'s, passed in `--metadata` until a
+The stages are [`training/tone-of-voice-sft-dpo.yaml`](training/tone-of-voice-sft-dpo.yaml)'s, passed in `--metadata` until a
 training reads them from the spec. The tuned model answers all lowercase, a number in its first
 line and a closing `rule:`, which the base model never does.
 
@@ -253,7 +253,7 @@ way, which starts at 0 and should rise.
 
 ## Train a tone of voice
 
-The `tone` agent writes posts the way you do. Its examples are your own posts as the replies, each
+The `tone-of-voice` agent writes posts the way you do. Its examples are your own posts as the replies, each
 with a prompt written for it: rough notes, a topic brief or a stiff draft, the three ways someone
 asks for a post. It trains on Tinker, whose tuned model answers as soon as training ends, starting
 on the free `Inkling-2-Mini` tier.

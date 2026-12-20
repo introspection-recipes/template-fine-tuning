@@ -1,7 +1,7 @@
 # TinkerBench: tone
 
 A [TinkerBench](https://github.com/thinking-machines-lab/tinkerbench)-style task for this Recipe's
-`tone` agent: fine-tune Inkling-2-Mini on Tinker, through the platform, to write posts in the demo
+`tone-of-voice` agent: fine-tune Inkling-2-Mini on Tinker, through the platform, to write posts in the demo
 author's voice, then grade the checkpoint on prompts it never saw.
 
 - `instruction.md`: the task, as an agent is given it.
@@ -41,7 +41,7 @@ Hidden set, 36 replies:
 | --- | --- | --- | --- | --- | --- | --- |
 | Untrained base | 0.01 | 0.0068 | | | | |
 | SFT 8 epochs | 0.86 | 0.0047 | 0.85 | 35 | 36 | 32 |
-| SFT 8 epochs → DPO, `tone-sft-dpo` | 0.83 | 0.0046 | 0.83 | 35 | 36 | 28 |
+| SFT 8 epochs → DPO, `tone-of-voice-sft-dpo` | 0.83 | 0.0046 | 0.83 | 35 | 36 | 28 |
 
 Dev set, 60 replies, in the order tried; DPO is against the base model's replies unless noted:
 

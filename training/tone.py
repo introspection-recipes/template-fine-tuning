@@ -1,4 +1,4 @@
-"""the tone agent's training data: your own posts as replies, each with a prompt written for it.
+"""The tone-of-voice agent's training data: your own posts as replies, each with a prompt written for it.
 
 One command, run again as prompts are written, from the repository's root and with only the
 standard library:
@@ -17,7 +17,7 @@ comparison scores writing the training never saw.
 A chunk keeps its kind, split and prompt across runs, so adding writing later only adds chunks to
 write prompts for; a chunk whose text changed loses its prompt. The rows are training-format
 conversations labelled `tone-seed`, one per chunk for SFT, and for each stiff draft a pair too,
-the post preferred over the draft itself, for DPO. Their system message is the tone agent's, or `--system-file`
+the post preferred over the draft itself, for DPO. Their system message is the tone-of-voice agent's, or `--system-file`
 for the prompt the runtime actually sends. `--placeholder-prompts` fills missing prompts with a
 one-line brief from the chunk's first sentence: enough to try the pipeline, never to train a voice.
 """
@@ -32,7 +32,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-AGENT = ROOT / "agents" / "tone.yaml"
+AGENT = ROOT / "agents" / "tone-of-voice.yaml"
 OUT = ROOT / "data" / "tone"
 LABEL = "tone-seed"
 
@@ -212,7 +212,7 @@ def prepare(args: argparse.Namespace) -> None:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Build the tone agent's training data from your own posts.")
+    parser = argparse.ArgumentParser(description="Build the tone-of-voice agent's training data from your own posts.")
     steps = parser.add_subparsers(dest="step", required=True)
     p = steps.add_parser("prepare", help="chunk posts, keep written prompts, and write the rows and held-out cases")
     p.add_argument("inputs", nargs="+", type=Path, help="files or folders: .md, .txt, Shares.csv, Articles/*.html")

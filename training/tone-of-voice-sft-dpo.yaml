@@ -1,11 +1,11 @@
-# the tone agent's spec: your own posts as the replies, and the notes, briefs and drafts written for
+# The tone-of-voice agent's spec: your own posts as the replies, and the notes, briefs and drafts written for
 # them as the prompts, trained with SFT and then DPO. DPO prefers each post over the base model's own
 # reply to its prompt, and over the stiff draft it was written from; training/tone.py prepare writes
 # the rows and the draft pairs into one file. A training task
 # reads `train.provider`, `train.base_model` and `train.max_steps` from it today (README's "What the
 # platform reads today").
 
-agent: tone
+agent: tone-of-voice
 
 select:
   include: [tone-seed]

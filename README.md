@@ -190,10 +190,10 @@ introspection tasks create -r prompt-router -e staging --agent voice --model $TR
   --prompt "notes: 3 flats this week. all the same tyre. cheap tubes, not bad luck."
 ```
 
-The runtime serves the agent its system prompt with the platform's workspace, session and date
-blocks around it, and the rows above carry only the agent's own. `benchmarks/voice/run.sh` reads
-the served prompt from one reply and prepares the rows with it (`--system-file`), which is what
-chat then sees; its README has the scores.
+The voice agent declares no tools, so the runtime serves it its own instructions, the system
+prompt the rows above carry. Give it tools and the runtime adds its workspace and session blocks:
+then prepare the rows with the prompt a served reply recorded (`--system-file`), as
+`benchmarks/voice/run.sh` does. Its README has the scores.
 
 The stages are [`training/voice-sft-dpo.yaml`](training/voice-sft-dpo.yaml)'s, passed in `--metadata` until a
 training reads them from the spec. The tuned model answers all lowercase, a number in its first
@@ -296,9 +296,9 @@ Give it a held-out case's prompt from `data/voice/held-out.jsonl` and compare it
 post (`expected.post`) and with the base model's. A reply that repeats long runs of a training post
 has memorised rather than learnt the voice: fewer epochs or a lower learning rate.
 
-The runtime adds its own sections to the agent's system prompt when it serves it. Rows written from
-your posts carry only the agent's, so a tuned model can still answer like an assistant; pass the
-prompt a served conversation recorded as `prepare --system-file` to train on the same one.
+Keep the agent free of tools, skills and subagents: the runtime then serves it exactly the
+instructions its rows carry. With any of them it adds workspace and session blocks the rows lack,
+so pass the prompt a served conversation recorded as `prepare --system-file`.
 
 **With the Operator**, from a checkout of this repository:
 

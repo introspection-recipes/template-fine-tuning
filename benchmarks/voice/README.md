@@ -12,8 +12,9 @@ author's voice, then grade the checkpoint on prompts it never saw.
   agent from one reply, prepares the rows with it, trains through the platform, writes `model.json`
   and grades it, under `runs/`.
 
-The served prompt is the agent's own plus the platform's workspace, session and date blocks, so the
-model is trained and graded on what it reads in chat.
+The model is trained and graded on the prompt chat sends it. For this tool-less agent that is its
+own instructions and Pi's one-line `<cwd>` section; the runs below were made when the runtime also
+added its workspace, session and date blocks.
 
 ```bash
 ./benchmarks/voice/run.sh voice-trial staging
@@ -58,7 +59,9 @@ Dev set, 60 replies, in the order tried; DPO is against the base model's replies
 - **DPO against base replies helps a weak SFT model** (+0.12) and moves a strong one by less than
   the noise, about 0.03 at these sizes. `rejected: policy`, pairing against the tuned model's own
   replies, did no better than base replies.
-- **The untrained base never writes the post** as the runtime serves it: the workspace block leads
-  it to call a tool to list its files, so training on the served prompt is what makes the agent work.
+- **The untrained base never wrote the post** while the runtime served it the workspace block: it
+  called a tool to list its files. The runtime now serves a tool-less agent its instructions alone.
+  Trained on those, the tuned stages score 0.88 on dev, and 0.89 with Pi's `<cwd>` line added: the
+  line does not matter, and rows from `voice.py prepare` need no `--system-file`.
 - **Greedy decoding misleads.** Sampled at temperature 0, half the tuned replies loop on `rule:`
   lines to the token limit; at the served temperature almost none do.

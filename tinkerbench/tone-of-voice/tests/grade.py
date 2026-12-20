@@ -58,7 +58,7 @@ def system_prompt(path: Path | None) -> str:
     return agent["system_instructions"]["content"].strip()
 
 
-def tone_checks(text: str) -> dict[str, bool]:
+def tone_of_voice_checks(text: str) -> dict[str, bool]:
     """The made-up author's markers: lowercase, a number up front, short paragraphs, a closing rule."""
     lines = [line for line in text.splitlines() if line.strip()]
     paragraphs = [part for part in re.split(r"\n\s*\n", text.strip()) if part.strip()]
@@ -105,7 +105,7 @@ def grade(
         read += len(prompt_tokens(row, tokenizer))
         written += len(prediction.tokens)
         text = prediction.text
-        checks = tone_checks(text)
+        checks = tone_of_voice_checks(text)
         finished = prediction.clean and bool(text.strip()) and not FRAMING.search(text)
         copied = bool(ngrams(text) & training)
         score = 0.0 if not finished or copied else sum(checks.values()) / len(checks)

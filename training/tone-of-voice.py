@@ -3,8 +3,8 @@
 One command, run again as prompts are written, from the repository's root and with only the
 standard library:
 
-  python3 training/tone-of-voice.py prepare writing/      # chunks, rows and held-out cases under data/tone/
-  # write each new chunk's `prompt` in data/tone/chunks.jsonl, following its `instruction`
+  python3 training/tone-of-voice.py prepare writing/      # chunks, rows and held-out cases under data/tone-of-voice/
+  # write each new chunk's `prompt` in data/tone-of-voice/chunks.jsonl, following its `instruction`
   python3 training/tone-of-voice.py prepare writing/      # again: the rows now include those chunks
 
 It reads Markdown and text files (one post each), a LinkedIn export's `Shares.csv` (one post per
@@ -16,7 +16,7 @@ comparison scores writing the training never saw.
 
 A chunk keeps its kind, split and prompt across runs, so adding writing later only adds chunks to
 write prompts for; a chunk whose text changed loses its prompt. The rows are training-format
-conversations labelled `tone-seed`, one per chunk for SFT, and for each stiff draft a pair too,
+conversations labelled `tone-of-voice-seed`, one per chunk for SFT, and for each stiff draft a pair too,
 the post preferred over the draft itself, for DPO. Their system message is the tone-of-voice agent's, or `--system-file`
 for the prompt the runtime actually sends. `--placeholder-prompts` fills missing prompts with a
 one-line brief from the chunk's first sentence: enough to try the pipeline, never to train a voice.
@@ -33,8 +33,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 AGENT = ROOT / "agents" / "tone-of-voice.yaml"
-OUT = ROOT / "data" / "tone"
-LABEL = "tone-seed"
+OUT = ROOT / "data" / "tone-of-voice"
+LABEL = "tone-of-voice-seed"
 
 MIN_WORDS = 40
 MAX_WORDS = 350
@@ -178,18 +178,18 @@ def prepare(args: argparse.Namespace) -> None:
                 {"role": "user", "content": prompt, "trainable": False},
                 {"role": "assistant", "content": row["text"], "trainable": True},
             ]
-            train.append({"messages": messages, "metadata": {"labels": [LABEL, f"tone-{row['kind']}"]}})
+            train.append({"messages": messages, "metadata": {"labels": [LABEL, f"tone-of-voice-{row['kind']}"]}})
             if row["kind"] == "draft":
                 stiff = re.sub(r"^draft:\s*", "", prompt, flags=re.IGNORECASE)
                 pairs.append(
                     {
                         "messages": messages,
                         "rejected": [{"role": "assistant", "content": stiff}],
-                        "metadata": {"labels": [LABEL, "tone-pair"]},
+                        "metadata": {"labels": [LABEL, "tone-of-voice-pair"]},
                     }
                 )
         else:
-            case = "tone-" + re.sub(r"[^a-z0-9]+", "-", row["id"].lower()).strip("-")
+            case = "tone-of-voice-" + re.sub(r"[^a-z0-9]+", "-", row["id"].lower()).strip("-")
             held.append(
                 {
                     "schema_version": 3,
@@ -217,7 +217,7 @@ def main() -> None:
     p = steps.add_parser("prepare", help="chunk posts, keep written prompts, and write the rows and held-out cases")
     p.add_argument("inputs", nargs="+", type=Path, help="files or folders: .md, .txt, Shares.csv, Articles/*.html")
     p.add_argument("--chunks", type=Path, default=OUT / "chunks.jsonl", help="the chunks and their prompts")
-    p.add_argument("--rows", type=Path, default=OUT / "tone.labelled.jsonl", help="the training rows to import")
+    p.add_argument("--rows", type=Path, default=OUT / "tone-of-voice.labelled.jsonl", help="the training rows to import")
     p.add_argument("--holdout", type=Path, default=OUT / "held-out.jsonl", help="the held-out cases")
     p.add_argument("--system-file", type=Path, help="the system prompt the runtime sends, in place of the agent's")
     p.add_argument("--placeholder-prompts", action="store_true", help="a dry run: fill missing prompts from first sentences")

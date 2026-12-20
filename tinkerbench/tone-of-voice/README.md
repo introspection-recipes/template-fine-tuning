@@ -1,4 +1,4 @@
-# TinkerBench: tone
+# TinkerBench: tone of voice
 
 A [TinkerBench](https://github.com/thinking-machines-lab/tinkerbench)-style task for this Recipe's
 `tone-of-voice` agent: fine-tune Inkling-2-Mini on Tinker, through the platform, to write posts in the demo
@@ -8,7 +8,7 @@ author's voice, then grade the checkpoint on prompts it never saw.
 - `tests/hidden.jsonl`: 12 hidden prompts with reference posts, on topics no training post covers.
 - `tests/grade.py`: samples the checkpoint `model.json` names, and the untrained base, on each hidden
   prompt with the system prompt the runtime serves, and scores quality and cost.
-- `run.sh <runtime> [environment] [stages]`: reads the system prompt the runtime serves the tone
+- `run.sh <runtime> [environment] [stages]`: reads the system prompt the runtime serves the tone-of-voice
   agent from one reply, prepares the rows with it, trains through the platform, writes `model.json`
   and grades it, under `runs/`.
 
@@ -17,7 +17,7 @@ own instructions and Pi's one-line `<cwd>` section; the runs below were made whe
 added its workspace, session and date blocks.
 
 ```bash
-./tinkerbench/tone/run.sh tone-trial staging
+./tinkerbench/tone-of-voice/run.sh tone-of-voice-trial staging
 ```
 
 **Quality** is the mean over the hidden prompts of the share of the voice's markers a reply has

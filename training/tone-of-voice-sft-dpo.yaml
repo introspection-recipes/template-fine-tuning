@@ -8,8 +8,8 @@
 agent: tone-of-voice
 
 select:
-  include: [tone-seed]
-  holdout: data/tone/held-out.jsonl      # whole posts never trained on, written by training/tone-of-voice.py
+  include: [tone-of-voice-seed]
+  holdout: data/tone-of-voice/held-out.jsonl      # whole posts never trained on, written by training/tone-of-voice.py
 
 train:
   provider: tinker
@@ -22,7 +22,7 @@ train:
   eval_every: 5
   stages:
     - method: sft               # rows without `rejected`: the post is the reply
-      epochs: 8                 # the test loss turns after 3, the voice keeps improving: tinkerbench/tone
+      epochs: 8                 # the test loss turns after 3, the voice keeps improving: tinkerbench/tone-of-voice
       learning_rate: 1.0e-4
     - method: dpo               # rows with `rejected`: the post over the stiff draft
       rejected: base            # and every post over the base model's reply to its prompt

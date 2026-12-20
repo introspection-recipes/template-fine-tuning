@@ -26,7 +26,7 @@ prompts/write-a-post.md              a starter prompt for chat: notes to turn in
 judges/tone-of-voice-post.yaml       online judge: the reply is the post, with no assistant framing
 training/tone-of-voice-sft-dpo.yaml  its spec: an sft stage, then a dpo stage against the base model's replies
 training/tone-of-voice.py            turns your own posts into its rows; training/demo/ has 40 to try
-tinkerbench/tone/                    trains the tone-of-voice agent through the platform, grades it on hidden prompts
+tinkerbench/tone-of-voice/           trains the tone-of-voice agent through the platform, grades it on hidden prompts
 ```
 
 Only `agents/`, `prompts/` and `judges/` deploy; `evals/`, `training/` and `tinkerbench/` are read
@@ -183,7 +183,7 @@ introspection bindings endpoints create --kind llm --name tinker \
 python3 training/tone-of-voice.py prepare training/demo --chunks training/demo/chunks.jsonl
 
 TRAINING=$(introspection training start -r prompt-router -e staging --agent tone-of-voice \
-  --prompt @data/tone/tone.labelled.jsonl --query task.id -o table --metadata '{"training": {
+  --prompt @data/tone-of-voice/tone-of-voice.labelled.jsonl --query task.id -o table --metadata '{"training": {
     "lora_rank": 32, "max_seq_len": 4096,
     "stages": [{"method": "sft", "epochs": 8, "learning_rate": 1e-4},
                {"method": "dpo", "epochs": 2, "learning_rate": 3e-5, "dpo_beta": 0.1,
@@ -196,7 +196,7 @@ introspection tasks create -r prompt-router -e staging --agent tone-of-voice --m
 The tone-of-voice agent declares no tools, so the runtime serves it its own instructions, the system
 prompt the rows above carry. Give it tools and the runtime adds its workspace and session blocks:
 then prepare the rows with the prompt a served reply recorded (`--system-file`), as
-`tinkerbench/tone/run.sh` does. Its README has the scores.
+`tinkerbench/tone-of-voice/run.sh` does. Its README has the scores.
 
 The stages are [`training/tone-of-voice-sft-dpo.yaml`](training/tone-of-voice-sft-dpo.yaml)'s, passed in `--metadata` until a
 training reads them from the spec. The tuned model answers all lowercase, a number in its first
@@ -272,8 +272,8 @@ any model you trust with your writing will do. Run `prepare` again whenever prom
 writing is added: chunks keep their prompts, and it says how many still need one.
 
 ```bash
-python3 training/tone-of-voice.py prepare writing/       # data/tone/chunks.jsonl, the rows and held-out cases
-# write each chunk's "prompt" in data/tone/chunks.jsonl
+python3 training/tone-of-voice.py prepare writing/       # data/tone-of-voice/chunks.jsonl, the rows and held-out cases
+# write each chunk's "prompt" in data/tone-of-voice/chunks.jsonl
 python3 training/tone-of-voice.py prepare writing/       # again, until no chunk needs a prompt
 ```
 
@@ -292,10 +292,10 @@ pair of the post over the draft itself.
 
 **Train and chat** as in the [quick start](#quick-start-a-tone-of-voice-on-tinker), on your own
 rows. The rows file trains as it is; importing it as well
-(`introspection conversations import data/tone/tone.labelled.jsonl --label tone-seed`) makes it a
+(`introspection conversations import data/tone-of-voice/tone-of-voice.labelled.jsonl --label tone-of-voice-seed`) makes it a
 dataset you can review, but import it once, since each import adds its rows again.
 
-Give it a held-out case's prompt from `data/tone/held-out.jsonl` and compare its reply with that
+Give it a held-out case's prompt from `data/tone-of-voice/held-out.jsonl` and compare its reply with that
 post (`expected.post`) and with the base model's. A reply that repeats long runs of a training post
 has memorised rather than learnt the voice: fewer epochs or a lower learning rate.
 

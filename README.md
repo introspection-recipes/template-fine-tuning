@@ -134,11 +134,12 @@ introspection conversations import train.labelled.jsonl \
   -r prompt-router -e staging --label router-seed --wait
 ```
 
-**Train on the label**, a few steps first. The training takes the base model from the spec and the
-project's key, and its page draws the train and test loss as it goes:
+**Train on the label**, a few steps first. The router has two specs, so `--spec` picks the SFT one;
+the training takes its base model and stages from it and the project's key, and its page draws the
+train and test loss as it goes:
 
 ```bash
-TRAINING=$(introspection training start -r prompt-router -e staging \
+TRAINING=$(introspection training start -r prompt-router -e staging --spec prompt-router-sft \
   --label router-seed --max-steps 5 --query task.id -o table)
 introspection open --training $TRAINING
 introspection training logs $TRAINING -f               # each step's loss, until it ends
@@ -183,11 +184,7 @@ introspection bindings endpoints create --kind llm --name tinker \
 python3 training/tone-of-voice.py prepare training/demo --chunks training/demo/chunks.jsonl
 
 TRAINING=$(introspection training start -r prompt-router -e staging --agent tone-of-voice \
-  --prompt @data/tone-of-voice/tone-of-voice.labelled.jsonl --query task.id -o table --metadata '{"training": {
-    "lora_rank": 32, "max_seq_len": 4096,
-    "stages": [{"method": "sft", "epochs": 8, "learning_rate": 1e-4},
-               {"method": "dpo", "epochs": 2, "learning_rate": 3e-5, "dpo_beta": 0.1,
-                "rejected": "base"}]}}')
+  --prompt @data/tone-of-voice/tone-of-voice.labelled.jsonl --query task.id -o table)
 introspection training logs $TRAINING -f
 introspection tasks create -r prompt-router -e staging --agent tone-of-voice --model $TRAINING \
   --prompt "notes: 3 flats this week. all the same tyre. cheap tubes, not bad luck."
@@ -197,8 +194,8 @@ The tone-of-voice agent declares no tools, so the runtime serves it its own inst
 prompt the rows above carry. Give it tools and the runtime adds its workspace and session blocks:
 then prepare the rows with the prompt a served reply recorded (`--system-file`).
 
-The stages are [`training/tone-of-voice-sft-dpo.yaml`](training/tone-of-voice-sft-dpo.yaml)'s, passed in `--metadata` until a
-training reads them from the spec. The tuned model answers all lowercase, a number in its first
+The training runs [`training/tone-of-voice-sft-dpo.yaml`](training/tone-of-voice-sft-dpo.yaml)'s stages: SFT, then DPO against the
+base model's replies. The tuned model answers all lowercase, a number in its first
 line and a closing `rule:`, which the base model never does.
 
 ## Train with DPO
@@ -217,25 +214,11 @@ python3 training/pairs.py reviewed.jsonl --out pairs.jsonl
 python3 training/pairs.py train.labelled.jsonl --synthetic --out pairs.jsonl
 ```
 
-`introspection training start` does not read the spec's stages yet, so a DPO training is created
-through the tasks API: attach `pairs.jsonl`, name it as the prompt, and set the stages in
-`metadata.training`, with the project's Fireworks key as its endpoint:
+Then train on them with the DPO spec, whose one stage reads the pairs:
 
-```json
-{
-  "kind": "training",
-  "runtime": "prompt-router",
-  "prompt": "@/workspace/files/pairs.jsonl",
-  "files": [{"id": "<the uploaded file's id>", "name": "pairs.jsonl"}],
-  "metadata": {
-    "training": {
-      "stages": [{"method": "dpo", "dpo_beta": 0.1}],
-      "provider_endpoint_id": "<the fireworks endpoint's id>",
-      "base_model": "accounts/fireworks/models/glm-5p3-flash",
-      "max_steps": 5
-    }
-  }
-}
+```bash
+TRAINING=$(introspection training start -r prompt-router -e staging --spec prompt-router-dpo \
+  --prompt @pairs.jsonl --max-steps 5 --query task.id -o table)
 ```
 
 Its page draws the loss and, beside it, the share of held-out pairs the model prefers the right
@@ -246,10 +229,10 @@ way, which starts at 0 and should rise.
 | Spec key | Read |
 | --- | --- |
 | `train.provider`, `train.base_model`, `train.max_steps` | Yes, by `introspection training start` |
+| `train.stages`, `lora_rank`, `max_seq_len` | Yes: the stages run in order, each from the weights the last left |
 | `select.include` / `exclude` | Not yet: pass the labels with `--label` |
 | `select.holdout` | Not yet: the run holds out `validation_fraction` of its rows for the test loss |
 | `target.script` | Not yet: the run trains on the labelled replies as written |
-| `train.stages`, `lora_rank`, `max_seq_len` | Not yet: a training runs one `sft` stage unless it names its own in `metadata.training` ([Train with DPO](#train-with-dpo)) |
 
 ## Train a tone of voice
 

@@ -17,7 +17,7 @@ own instructions and Pi's one-line `<cwd>` section; the runs below were made whe
 added its workspace, session and date blocks.
 
 ```bash
-./tinkerbench/tone-of-voice/run.sh tone-of-voice-trial staging
+./benchmarks/tinkerbench/run.sh tone-of-voice-trial staging
 ```
 
 **Quality** is the mean over the hidden prompts of the share of the voice's markers a reply has

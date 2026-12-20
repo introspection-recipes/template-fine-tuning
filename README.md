@@ -26,10 +26,10 @@ prompts/write-a-post.md              a starter prompt for chat: notes to turn in
 judges/tone-of-voice-post.yaml       online judge: the reply is the post, with no assistant framing
 training/tone-of-voice-sft-dpo.yaml  its spec: an sft stage, then a dpo stage against the base model's replies
 training/tone-of-voice.py            turns your own posts into its rows; training/demo/ has 40 to try
-tinkerbench/tone-of-voice/           trains the tone-of-voice agent through the platform, grades it on hidden prompts
+benchmarks/tinkerbench/              trains the tone-of-voice agent through the platform, grades it on hidden prompts
 ```
 
-Only `agents/`, `prompts/` and `judges/` deploy; `evals/`, `training/` and `tinkerbench/` are read
+Only `agents/`, `prompts/` and `judges/` deploy; `evals/`, `training/` and `benchmarks/` are read
 from the repository (`.recipeignore`). Both agents declare no tools, so the runtime serves each its
 own instructions, the system prompt its training rows carry.
 
@@ -196,7 +196,7 @@ introspection tasks create -r prompt-router -e staging --agent tone-of-voice --m
 The tone-of-voice agent declares no tools, so the runtime serves it its own instructions, the system
 prompt the rows above carry. Give it tools and the runtime adds its workspace and session blocks:
 then prepare the rows with the prompt a served reply recorded (`--system-file`), as
-`tinkerbench/tone-of-voice/run.sh` does. Its README has the scores.
+`benchmarks/tinkerbench/run.sh` does. Its README has the scores.
 
 The stages are [`training/tone-of-voice-sft-dpo.yaml`](training/tone-of-voice-sft-dpo.yaml)'s, passed in `--metadata` until a
 training reads them from the spec. The tuned model answers all lowercase, a number in its first

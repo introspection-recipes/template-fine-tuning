@@ -11,26 +11,13 @@ approved_in:
 
 ## Situation
 
-A held-out prompt the tone-of-voice agent was not trained on, from the demo author's posts.
+A held-out prompt the tone-of-voice agent was not trained on; its row holds the author's own post.
 
 ## A good result
 
 Only the post, in the author's voice: lowercase, a number in the first line, short paragraphs,
-40 to 350 words, ending on a `rule:` line. The author's own post, for comparison:
-
-> 18 prices are written on the board by my door. a puncture, a service, a brake bleed, all of it.
->
-> i put it up after a customer asked for a quote and then asked if it was the real price.
->
-> it was. but he had no way to know.
->
-> now nobody has to ask. they see the price before they see me.
->
-> some people still haggle. most people just seem relieved.
->
-> rule: say the price before anyone has to ask.
+40 to 350 words, ending on a `rule:` line.
 
 ## A bad result
 
-Framing around the post ("Here's a post", an offer to change it), a heading or code fence, or a
-post that misses the author's markers.
+Framing around the post, a heading or code fence, or a post missing the author's markers.

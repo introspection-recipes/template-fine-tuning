@@ -25,10 +25,12 @@ agents/voice.yaml                a second agent: writes a post in your voice, tr
 judges/voice-post.yaml           online judge: the reply is the post, with no assistant framing
 training/voice-sft-dpo.yaml      its spec: an sft stage, then a dpo stage against the base model's replies
 training/voice.py                turns your own posts into its rows; training/demo/ has 40 to try
+benchmarks/voice/                trains the voice agent through the platform, grades it on hidden prompts
 ```
 
-Only `agents/`, `prompts/` and `judges/` deploy; `evals/` and `training/` are read from the
-repository (`.recipeignore`).
+Only `agents/`, `prompts/` and `judges/` deploy; `evals/`, `training/` and `benchmarks/` are read
+from the repository (`.recipeignore`). Both agents declare no tools, so the runtime serves each its
+own instructions, the system prompt its training rows carry.
 
 ## What a Recipe needs to train
 

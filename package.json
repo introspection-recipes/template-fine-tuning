@@ -23,7 +23,8 @@
     "evals": {}
   },
   "scripts": {
-    "eval": "introspection eval run -p evals/vitest"
+    "eval": "introspection eval run --runner vitest",
+    "eval:tone-of-voice": "introspection eval run --runner harbor --agent tone-of-voice"
   },
   "devDependencies": {
     "@introspection-ai/vitest-evals": ">=0.15.1",

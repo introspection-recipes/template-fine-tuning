@@ -1,0 +1,1 @@
+Draft: As winter approaches, we would like to remind our valued customers of the importance of proper bicycle storage. Storing your bicycle in a dry location and performing basic maintenance before the season can prevent costly repairs in the spring.

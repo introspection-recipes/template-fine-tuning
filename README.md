@@ -15,7 +15,7 @@ SFT then DPO in one training ([Quick start: a tone of voice on Tinker](#quick-st
 agents/agent.yaml                    the agent: no tools; its ai.model is the model training tunes
 prompts/route-a-prompt.md            a starter prompt for chat
 judges/routing-answer.yaml           online judge: one valid object whose route follows its own fields
-evals/                               30 held-out prompts, never trained on, scored field by field
+evals/vitest/                        30 held-out prompts, never trained on, scored field by field
 training/prompt-router-sft.yaml      SFT spec: datasets, held-out cases, provider, model, one sft stage
 training/prompt-router-dpo.yaml      DPO spec: the same agent, one dpo stage on preference pairs
 training/router.py                   builds the reply to train on from labels; labels a public dataset for import
@@ -26,11 +26,11 @@ prompts/write-a-post.md              a starter prompt for chat: notes to turn in
 judges/tone-of-voice-post.yaml       online judge: the reply is the post, with no assistant framing
 training/tone-of-voice-sft-dpo.yaml  its spec: an sft stage, then a dpo stage against the base model's replies
 training/tone-of-voice.py            turns your own posts into its rows; training/demo/ has 40 to try
-benchmarks/tinkerbench/              trains the tone-of-voice agent through the platform, grades it on hidden prompts
+evals/harbor/tone-of-voice-*/        12 held-out prompts as Harbor tasks, each reply scored on the author's markers
 ```
 
-Only `agents/`, `prompts/` and `judges/` deploy; `evals/`, `training/` and `benchmarks/` are read
-from the repository (`.recipeignore`). Both agents declare no tools, so the runtime serves each its
+Only `agents/`, `prompts/` and `judges/` deploy; `evals/` and `training/` are read from the
+repository (`.recipeignore`). Both agents declare no tools, so the runtime serves each its
 own instructions, the system prompt its training rows carry.
 
 ## What a Recipe needs to train
@@ -195,8 +195,7 @@ introspection tasks create -r prompt-router -e staging --agent tone-of-voice --m
 
 The tone-of-voice agent declares no tools, so the runtime serves it its own instructions, the system
 prompt the rows above carry. Give it tools and the runtime adds its workspace and session blocks:
-then prepare the rows with the prompt a served reply recorded (`--system-file`), as
-`benchmarks/tinkerbench/run.sh` does. Its README has the scores.
+then prepare the rows with the prompt a served reply recorded (`--system-file`).
 
 The stages are [`training/tone-of-voice-sft-dpo.yaml`](training/tone-of-voice-sft-dpo.yaml)'s, passed in `--metadata` until a
 training reads them from the spec. The tuned model answers all lowercase, a number in its first
@@ -317,10 +316,21 @@ prepare again, run a 5-step trial and report its loss, then ask me before the fu
 introspection check
 introspection local -p "Prove that sqrt(2) is irrational"
 introspection eval approve route-small-01      # each case needs the owner's approval once
-introspection eval run -p evals/vitest
+introspection eval run --runner vitest
 ```
 
 Each reply must be exactly one JSON object. The route must follow its own fields: `"small model"`
 only when `complexity` is 1 or 2 and both `math` and `code` are false, as
 `judges/routing-answer.yaml` checks. Each held-out case scores a valid object and each of the five
 fields, and passes only when all six score 1.
+
+The tone-of-voice agent's suite is the Harbor tasks, one per held-out prompt. `--agent` applies to
+every suite a run takes, so run each runner with its own agent:
+
+```bash
+introspection eval run --runner harbor --agent tone-of-voice
+```
+
+Each reply scores the share of the demo author's markers it has (lowercase, a number in the first
+line, short paragraphs, 40 to 350 words, a closing `rule:` line), and 0 when it frames the post. Run
+it before and after a training and compare the two runs with `introspection eval compare`.

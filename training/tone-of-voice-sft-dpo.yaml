@@ -22,7 +22,7 @@ train:
   eval_every: 5
   stages:
     - method: sft               # rows without `rejected`: the post is the reply
-      epochs: 8                 # the test loss turns after 3, the voice keeps improving: benchmarks/tinkerbench
+      epochs: 8                 # the test loss turns after 3, the voice keeps improving
       learning_rate: 1.0e-4
     - method: dpo               # rows with `rejected`: the post over the stiff draft
       rejected: base            # and every post over the base model's reply to its prompt

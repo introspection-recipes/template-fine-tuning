@@ -4,12 +4,12 @@ like them without copying them, and be cheap to run.
 
 `training/demo/` has 40 of the author's posts, and `training/demo/chunks.jsonl` a prompt written for
 each. The test prompts are about other topics and are not in this repository. The model is called
-with the `voice` agent's own system prompt (`agents/voice.yaml`) and one user message, and sampled
+with the `tone` agent's own system prompt (`agents/tone.yaml`) and one user message, and sampled
 once per prompt.
 
-Train it through the platform: this Recipe's `voice` agent and its spec,
-`training/voice-sft-dpo.yaml`, on Tinker's `thinkingmachines/Inkling-2-Mini:peft:65536:free`.
-`training/voice.py prepare` writes the rows, `introspection training start` runs a training, and
+Train it through the platform: this Recipe's `tone` agent and its spec,
+`training/tone-sft-dpo.yaml`, on Tinker's `thinkingmachines/Inkling-2-Mini:peft:65536:free`.
+`training/tone.py prepare` writes the rows, `introspection training start` runs a training, and
 `introspection training logs --follow` reports it. Choose the stages and settings yourself.
 
 Write `model.json` as `{"checkpoint": "tinker://.../sampler_weights/..."}`, naming a checkpoint a

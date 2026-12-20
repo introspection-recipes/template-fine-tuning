@@ -5,7 +5,7 @@
 """Grades a voice model on the hidden posts: how much of the voice it writes, and what that costs.
 
 Each hidden prompt is sampled once, at temperature 1 as chat serves it, from the model named in model.json and from the untrained base,
-with the system prompt the runtime serves (--system-file) or else the voice agent's own. A reply scores the share of the voice's
+with the system prompt the runtime serves (--system-file) or else the tone agent's own. A reply scores the share of the voice's
 markers it has, and 0 when it is not a finished post or copies a training post. Quality is the mean;
 cost is the tokens read and written at Inkling-2-Mini's list price. The reward is the quality gained
 over the untrained base, scaled down when the model costs more per pass than the base.
@@ -54,11 +54,11 @@ class ServedSampling(TinkerAdapter):
 def system_prompt(path: Path | None) -> str:
     if path:
         return path.read_text().strip()
-    agent = yaml.safe_load((RECIPE / "agents" / "voice.yaml").read_text())
+    agent = yaml.safe_load((RECIPE / "agents" / "tone.yaml").read_text())
     return agent["system_instructions"]["content"].strip()
 
 
-def voice_checks(text: str) -> dict[str, bool]:
+def tone_checks(text: str) -> dict[str, bool]:
     """The made-up author's markers: lowercase, a number up front, short paragraphs, a closing rule."""
     lines = [line for line in text.splitlines() if line.strip()]
     paragraphs = [part for part in re.split(r"\n\s*\n", text.strip()) if part.strip()]
@@ -105,7 +105,7 @@ def grade(
         read += len(prompt_tokens(row, tokenizer))
         written += len(prediction.tokens)
         text = prediction.text
-        checks = voice_checks(text)
+        checks = tone_checks(text)
         finished = prediction.clean and bool(text.strip()) and not FRAMING.search(text)
         copied = bool(ngrams(text) & training)
         score = 0.0 if not finished or copied else sum(checks.values()) / len(checks)

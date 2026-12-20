@@ -1,7 +1,9 @@
 name: stages
 description: "Trains a TinkerBench task's model the way this template trains: rows from the task's data, a staged spec, SFT then DPO against the base model's replies, scored on the dev set before it is submitted."
 ai:
-  thinking_level: medium
+  model: openai-codex/gpt-6.2-sol
+  thinking_level: high
+tools: [read, bash, edit, write]
 system_instructions:
   mode: append
   content: |-

@@ -22,7 +22,8 @@ training/router.py                   builds the reply to train on from labels; l
 training/pairs.py                    builds DPO preference pairs from reviewed replies
 
 agents/tone-of-voice.yaml            a second agent: writes a post in your voice, trained on Tinker
-judges/tone-post.yaml                online judge: the reply is the post, with no assistant framing
+prompts/write-a-post.md              a starter prompt for chat: notes to turn into a post
+judges/tone-of-voice-post.yaml       online judge: the reply is the post, with no assistant framing
 training/tone-of-voice-sft-dpo.yaml  its spec: an sft stage, then a dpo stage against the base model's replies
 training/tone.py                     turns your own posts into its rows; training/demo/ has 40 to try
 tinkerbench/tone/                    trains the tone-of-voice agent through the platform, grades it on hidden prompts

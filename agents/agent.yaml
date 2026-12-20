@@ -1,8 +1,9 @@
-# The agent the runtime chats with and training tunes, on Fireworks; tinker.yaml and baseten.yaml change only its model.
+# The agent the runtime chats with: GLM-5.3-Flash through OpenRouter, which needs no key of your own.
+# fireworks.yaml and tinker.yaml change only its model, to serve a model trained there.
 name: agent
 description: Classifies a prompt and routes it to a small or a big model, answering with one JSON object
 ai:
-  model: fireworks/accounts/fireworks/models/glm-5p3-flash
+  model: openrouter/z-ai/glm-5.3-flash
   thinking_level: low
 tools: []
 skills: []

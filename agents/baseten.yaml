@@ -1,5 +1,0 @@
-# Baseten serves only a deployed model, so the base GLM-5.3-Flash answers through OpenRouter until a tuned one is adopted.
-name: baseten
-from: agent
-ai:
-  model: openrouter/z-ai/glm-5.3-flash

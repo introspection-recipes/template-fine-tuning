@@ -1,0 +1,5 @@
+name: fireworks
+from: agent
+ai:
+  model: fireworks/accounts/fireworks/models/glm-5p3-flash
+  thinking_level: low

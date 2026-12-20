@@ -12,9 +12,9 @@ A second agent, `tone-of-voice`, writes posts in your own tone of voice. It trai
 SFT then DPO in one training ([Quick start: a tone of voice on Tinker](#quick-start-a-tone-of-voice-on-tinker)).
 
 ```
-agents/agent.yaml                    the agent: no tools; its ai.model, on Fireworks, is the model training tunes
+agents/agent.yaml                    the agent: no tools; GLM-5.3-Flash through OpenRouter, no key of your own
+agents/fireworks.yaml                `from: agent`, on Fireworks, to serve a model trained there
 agents/tinker.yaml                   `from: agent`, on Tinker's free Inkling-2-Mini
-agents/baseten.yaml                  `from: agent`, on GLM-5.3-Flash via OpenRouter, the base Baseten trains
 prompts/route-a-prompt.md            a starter prompt for chat
 judges/routing-answer.yaml           online judge: one valid object whose route follows its own fields
 evals/vitest/route-held-out.eval.*   30 held-out prompts, never trained on, scored field by field
@@ -68,15 +68,16 @@ the one the model gave ([Train with DPO](#train-with-dpo)).
 
 ## Choose a provider
 
-The provider is the agent's `ai.model`. `agents/tinker.yaml` and `agents/baseten.yaml` take everything
-else `from: agent`, the system prompt included, and change only the model. Chat with one by `--agent`, and
-point the spec's `agent` and `train` block at it:
+`agents/agent.yaml` chats on GLM-5.3-Flash through OpenRouter, which the platform provides, so a new
+runtime answers before you add any key. Fireworks and Baseten train that same model. `agents/fireworks.yaml`
+and `agents/tinker.yaml` take everything else `from: agent`, the system prompt included, and change only
+the model; chat with one by `--agent`. The spec's `train` block names the provider and base model:
 
-| Provider | Agent's `ai.model` | spec `train.provider` / `base_model` | Serves the tuned model |
+| Provider | Agent and its `ai.model` | spec `train.provider` / `base_model` | Serves the tuned model |
 | --- | --- | --- | --- |
-| **Fireworks** (default) | `fireworks/accounts/fireworks/models/glm-5p3-flash` | `fireworks` / `accounts/fireworks/models/glm-5p3-flash` | A dedicated deployment, per GPU-hour while it runs |
-| **Tinker** | `tinker/thinkingmachines/Inkling-2-Mini:peft:65536:free` | `tinker` / `thinkingmachines/Inkling-2-Mini:peft:65536:free` | Serverless, as soon as training ends |
-| **Baseten** | `openrouter/z-ai/glm-5.3-flash` until a tuned model is deployed; needs an OpenRouter key | `baseten` / `zai-org/GLM-5.3-Flash` | A dedicated deployment, per GPU-hour; also needs a Hugging Face key |
+| **Fireworks** (the specs' default) | `fireworks`: `fireworks/accounts/fireworks/models/glm-5p3-flash` | `fireworks` / `accounts/fireworks/models/glm-5p3-flash` | A dedicated deployment, per GPU-hour while it runs |
+| **Tinker** | `tinker`: `tinker/thinkingmachines/Inkling-2-Mini:peft:65536:free` | `tinker` / `thinkingmachines/Inkling-2-Mini:peft:65536:free` | Serverless, as soon as training ends |
+| **Baseten** | `agent`: `openrouter/z-ai/glm-5.3-flash` until a tuned model is deployed | `baseten` / `zai-org/GLM-5.3-Flash` | A dedicated deployment, per GPU-hour; also needs a Hugging Face key |
 
 Training is billed by the provider to your account. A dedicated deployment of a large model costs
 tens of dollars an hour while a replica runs; the training page's switch disables it, and an

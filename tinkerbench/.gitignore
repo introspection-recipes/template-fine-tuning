@@ -1,0 +1,4 @@
+# TinkerBench's tasks and every run: its data must never be committed.
+evals/
+runs/
+__pycache__/

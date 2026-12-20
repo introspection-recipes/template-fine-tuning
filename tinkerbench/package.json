@@ -1,0 +1,13 @@
+{
+  "name": "template-fine-tuning-tinkerbench",
+  "private": true,
+  "description": "This template's staged training (SFT, then DPO) on a TinkerBench task, compared with plain Pi.",
+  "peerDependencies": {
+    "@introspection-ai/recipes": "*"
+  },
+  "pi": {
+    "agents": [
+      "agents/*.yaml"
+    ]
+  }
+}
